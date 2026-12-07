@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package devicelens.v1;
+
+option java_package = "com.devicelens.proto.v1";
+option java_multiple_files = true;
+
+// EIR policy entry on dmc.eir.policy (compacted; key tenant|kind|value). A tombstone removes it.
+message EirPolicyEntry {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    IMEI = 1;        // 14-digit body
+    TAC = 2;
+    IMEI_RANGE = 3;  // value = "from-to" of 14-digit bodies
+  }
+  enum ListType {
+    LIST_UNSPECIFIED = 0;
+    WHITE = 1;
+    GREY = 2;
+    BLACK = 3;
+  }
+  enum Origin {
+    ORIGIN_UNSPECIFIED = 0;
+    OWN = 1;
+    CEIR = 2;
+    GSMA = 3;
+  }
+  string tenant = 1;
+  Kind kind = 2;
+  string value = 3;
+  ListType list = 4;
+  Origin origin = 5;
+  string reason = 6;
+  int64 expires_at_ms = 7;   // 0 = no expiry
+  int64 version = 8;
+  string changed_by = 9;
+}
+
+// Per collector / adapter / link / node counters every 10 s on dmc.collector.stats.
+message CollectorStats {
+  string collector_id = 1;
+  string site = 2;
+  string adapter = 3;
+  string link = 4;
+  string node = 5;
+  int64 window_start_ms = 6;
+  int32 window_ms = 7;
+  int64 received = 8;
+  int64 decoded = 9;
+  int64 published = 10;
+  int64 deduplicated = 11;
+  int64 errors = 12;
+  int64 with_imsi = 13;
+  int64 with_msisdn = 14;
+  int64 with_imei = 15;
+  int64 eir_white = 16;
+  int64 eir_grey = 17;
+  int64 eir_black = 18;
+  double p99_answer_ms = 19;
+}

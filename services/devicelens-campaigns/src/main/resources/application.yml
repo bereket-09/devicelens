@@ -1,0 +1,89 @@
+# Campaign Engine. Every value can be overridden by environment variables (Spring relaxed binding),
+# e.g. DEVICELENS_TENANT, SPRING_KAFKA_BOOTSTRAP_SERVERS, SPRING_DATASOURCE_URL.
+server:
+  port: ${PORT:8460}
+  shutdown: graceful
+spring:
+  application:
+    name: devicelens-campaigns
+  threads:
+    virtual:
+      enabled: true
+  task:
+    scheduling:
+      pool:
+        size: 4      # webhooks, alerts, reports and sweepers must not wait on each other
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      auto-offset-reset: latest       # triggers act on new events only
+      max-poll-records: 1000
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      acks: all
+      compression-type: lz4
+      properties:
+        enable.idempotence: true
+        linger.ms: 5
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:15432/devicelens}?currentSchema=campaigns
+    username: ${PG_USER:devicelens}
+    password: ${PG_PASSWORD:devicelens-lab}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    schemas: campaigns
+    create-schemas: true
+    # CREATE INDEX CONCURRENTLY must not wait on Flyway's own lock transaction
+    postgresql:
+      transactional-lock: false
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  packages-to-scan: com.devicelens
+  info:
+    title: DeviceLens campaigns API
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      service: devicelens-campaigns
+devicelens:
+  country-code: ${DEVICELENS_COUNTRY_CODE:}   # e.g. 999: national-format MO numbers (0911…) become 999911…
+  allow-default-secrets: ${DEVICELENS_ALLOW_DEFAULT_SECRETS:false}   # lab only: published default secrets
+  allow-private-webhooks: ${DEVICELENS_ALLOW_PRIVATE_WEBHOOKS:false}  # lab only: webhook receivers on internal addresses
+  tenant: ${DEVICELENS_TENANT:lab}
+  site: ${DEVICELENS_SITE:lab-1}
+  service-key: ${DEVICELENS_SERVICE_KEY:lab-service-key}
+  identity:
+    url: ${DEVICELENS_IDENTITY_URL:http://localhost:8440}
+  clickhouse:
+    url: ${CH_URL:http://localhost:18123}
+    user: ${CH_USER:devicelens}
+    password: ${CH_PASSWORD:devicelens-lab}
+    database: ${CH_DATABASE:devicelens}
+  smpp:
+    enabled: ${DEVICELENS_SMPP_ENABLED:true}
+    host: ${DEVICELENS_SMPP_HOST:localhost}
+    port: ${DEVICELENS_SMPP_PORT:2775}
+    system-id: ${DEVICELENS_SMPP_SYSTEM_ID:devicelens}
+    password: ${DEVICELENS_SMPP_PASSWORD:lab}
+    window: 64                       # in-flight submits (SMSC backpressure)
+  campaigns:
+    maker-checker: true              # creator cannot approve their own campaign
+    webhook-secret: ${DEVICELENS_WEBHOOK_SECRET:lab-webhook-secret}
+

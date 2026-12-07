@@ -1,0 +1,79 @@
+# DeviceLens services in containers, on top of infra.yml:
+#   docker compose -f deploy/compose/infra.yml -f deploy/compose/services.yml up -d --build
+# The SS7/SCTP edge (collector MAP, EIR) runs on VMs in production (ARCHITECTURE.md §10); TCP here.
+x-common: &common
+  restart: unless-stopped
+  env_file: ../lab/lab.env.example
+  environment: &env
+    KAFKA_BOOTSTRAP: redpanda:9092
+    PG_URL: jdbc:postgresql://postgres:5432/devicelens
+    CH_URL: http://clickhouse:8123
+    DEVICELENS_IDENTITY_URL: http://identity:8440
+    DEVICELENS_INTELLIGENCE_URL: http://intelligence:8450
+    DEVICELENS_CAMPAIGNS_URL: http://campaigns:8460
+    DEVICELENS_SMPP_HOST: smppsim
+    DEVICELENS_LOOKUP_URL: http://labgen:8490/lab/lookup
+  depends_on:
+    redpanda: { condition: service_healthy }
+    postgres: { condition: service_healthy }
+    clickhouse: { condition: service_healthy }
+
+services:
+  collector:
+    <<: *common
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { MODULE: services/devicelens-collector, NAME: collector } }
+    environment: { <<: *env, PORT: "8420" }
+    ports: ["127.0.0.1:8420:8420", "127.0.0.1:3868:3868", "127.0.0.1:2905:2905"]
+    mem_limit: 384m
+  detector:
+    <<: *common
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { MODULE: services/devicelens-detector, NAME: detector } }
+    environment: { <<: *env, PORT: "8430", DETECTOR_STATE_DIR: /state }
+    volumes: ["detector-state:/state"]
+    mem_limit: 768m
+  identity:
+    <<: *common
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { MODULE: services/devicelens-identity, NAME: identity } }
+    environment: { <<: *env, PORT: "8440" }
+    mem_limit: 384m
+  intelligence:
+    <<: *common
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { MODULE: services/devicelens-intelligence, NAME: intelligence } }
+    environment: { <<: *env, PORT: "8450", DEVICELENS_IMAGES_DIR: /catalog/renders, DEVICELENS_CATALOG_DIR: /catalog/lab }
+    volumes:
+      - ../../external/catalog-sources/images:/catalog/renders:ro
+      - ../../external/catalog-sources/lab-catalog:/catalog/lab:ro
+    mem_limit: 512m
+  campaigns:
+    <<: *common
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { MODULE: services/devicelens-campaigns, NAME: campaigns } }
+    environment: { <<: *env, PORT: "8460" }
+    mem_limit: 384m
+  eir:
+    <<: *common
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { MODULE: services/devicelens-eir, NAME: eir } }
+    environment: { <<: *env, PORT: "8425" }
+    ports: ["127.0.0.1:3869:3869", "127.0.0.1:2906:2906"]
+    mem_limit: 256m
+  control:
+    <<: *common
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { MODULE: services/devicelens-control, NAME: control } }
+    environment: { <<: *env, PORT: "8470", DEVICELENS_CONSOLE_DIR: /console }
+    volumes: ["../../console/dist:/console:ro"]
+    ports: ["127.0.0.1:8470:8470"]
+    mem_limit: 320m
+  labgen:
+    <<: *common
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { MODULE: lab/devicelens-labgen, NAME: labgen } }
+    environment: { <<: *env, PORT: "8490", LAB_CATALOG: /catalog/lab/catalog.jsonl, LAB_COLLECTOR_URL: "http://collector:8420", LAB_COLLECTOR_HOST: collector, LAB_EIR_HOST: eir }
+    volumes: ["../../external/catalog-sources/lab-catalog:/catalog/lab:ro"]
+    ports: ["127.0.0.1:8490:8490"]
+    mem_limit: 512m
+  smppsim:
+    <<: *common
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, args: { MODULE: lab/devicelens-smppsim, NAME: smppsim } }
+    environment: { <<: *env, PORT: "8495" }
+    mem_limit: 192m
+
+volumes:
+  detector-state:

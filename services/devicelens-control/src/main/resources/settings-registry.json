@@ -1,0 +1,839 @@
+{
+ "sections": [
+  {
+   "id": "sources",
+   "title": "Data sources",
+   "description": "Manage collector adapters, link configurations, deduplication filters and completeness thresholds.",
+   "tabs": [
+    {
+     "id": "collectors",
+     "label": "Collectors & links"
+    },
+    {
+     "id": "dedup",
+     "label": "De-dup & heartbeat"
+    },
+    {
+     "id": "completeness",
+     "label": "Completeness report"
+    }
+   ]
+  },
+  {
+   "id": "identity",
+   "title": "Identity",
+   "description": "Binding resolution policies, authoritative feeds, freshness timeouts, and no-number SIM rules.",
+   "tabs": [
+    {
+     "id": "sources",
+     "label": "Binding sources"
+    },
+    {
+     "id": "lookups",
+     "label": "Active lookups (Sh/SLh)"
+    },
+    {
+     "id": "freshness",
+     "label": "Freshness thresholds"
+    },
+    {
+     "id": "no-number",
+     "label": "No-number SIMs"
+    },
+    {
+     "id": "readiness",
+     "label": "Resolution rates"
+    }
+   ]
+  },
+  {
+   "id": "rules",
+   "title": "Detection rules",
+   "description": "Thresholds, scopes, exception allowlists, suppression limits and rule lifecycle.",
+   "tabs": [
+    {
+     "id": "templates",
+     "label": "Templates"
+    },
+    {
+     "id": "custom",
+     "label": "Custom rules (CEL)"
+    },
+    {
+     "id": "allowlists",
+     "label": "Allowlists"
+    },
+    {
+     "id": "approvals",
+     "label": "Versions & approvals"
+    }
+   ]
+  },
+  {
+   "id": "eir",
+   "title": "EIR Gateway",
+   "description": "Diameter S13 / MAP CheckIMEI site roles, latency budget, auto-bypass safety, and shadow mode.",
+   "tabs": [
+    {
+     "id": "roles",
+     "label": "Site roles"
+    },
+    {
+     "id": "lists",
+     "label": "Lists & sync"
+    },
+    {
+     "id": "safety",
+     "label": "Latency & fail-open"
+    },
+    {
+     "id": "shadow",
+     "label": "Shadow comparison"
+    }
+   ]
+  },
+  {
+   "id": "campaigns",
+   "title": "Campaigns & engagement",
+   "description": "SMPP delivery gateway, binary OTA WAP push credentials, quiet hours, and frequency capping.",
+   "tabs": [
+    {
+     "id": "channels",
+     "label": "Delivery channels"
+    },
+    {
+     "id": "consent",
+     "label": "Consent & opt-out"
+    },
+    {
+     "id": "limits",
+     "label": "Quiet hours & throttling"
+    },
+    {
+     "id": "approvals",
+     "label": "Approval workflow"
+    }
+   ]
+  },
+  {
+   "id": "connectors",
+   "title": "Connectors",
+   "description": "External Device Data API clients, NAP / CAMARA endpoints, webhooks and BI exports.",
+   "tabs": [
+    {
+     "id": "api-clients",
+     "label": "Device Data API"
+    },
+    {
+     "id": "nap",
+     "label": "NAP / CAMARA connector"
+    },
+    {
+     "id": "webhooks",
+     "label": "Webhooks"
+    },
+    {
+     "id": "exports",
+     "label": "Exports & feeds"
+    }
+   ]
+  },
+  {
+   "id": "catalog",
+   "title": "Device catalog",
+   "description": "GSMA TS.06 imports, Osmocom synchronization, TAC manual overrides, and TAC classification.",
+   "tabs": [
+    {
+     "id": "sources",
+     "label": "Data feeds"
+    },
+    {
+     "id": "overrides",
+     "label": "Manual overrides"
+    },
+    {
+     "id": "rules",
+     "label": "Device-type rules"
+    }
+   ]
+  },
+  {
+   "id": "privacy",
+   "title": "Privacy & retention",
+   "description": "Tokenisation, role-based identifier reveal auditing, retention TTLs, and GDPR/local erasure.",
+   "tabs": [
+    {
+     "id": "masking",
+     "label": "Identifier masking"
+    },
+    {
+     "id": "retention",
+     "label": "Data retention TTLs"
+    },
+    {
+     "id": "erasure",
+     "label": "Erasure requests"
+    }
+   ]
+  },
+  {
+   "id": "tenants",
+   "title": "Tenants",
+   "description": "Multi-tenant configuration, IMSI/MSISDN range allocations, MNO vs MVNO editions, and quotas.",
+   "tabs": [
+    {
+     "id": "list",
+     "label": "Tenant partitions"
+    },
+    {
+     "id": "ranges",
+     "label": "Range assignments"
+    },
+    {
+     "id": "quotas",
+     "label": "Capacity quotas"
+    }
+   ]
+  },
+  {
+   "id": "users",
+   "title": "Users & access",
+   "description": "User directories, SSO OpenID Connect integration, role definitions, and immutable audit logs.",
+   "tabs": [
+    {
+     "id": "users",
+     "label": "Operators"
+    },
+    {
+     "id": "roles",
+     "label": "Role permissions"
+    },
+    {
+     "id": "sso",
+     "label": "Single Sign-On (SSO)"
+    },
+    {
+     "id": "audit",
+     "label": "Audit log"
+    }
+   ]
+  },
+  {
+   "id": "system",
+   "title": "System & storage",
+   "description": "Kafka topic retentions, ClickHouse table partitions, licenses, performance profiles, and health.",
+   "tabs": [
+    {
+     "id": "storage",
+     "label": "Storage & queues"
+    },
+    {
+     "id": "performance",
+     "label": "Performance profile"
+    },
+    {
+     "id": "licence",
+     "label": "Licences"
+    },
+    {
+     "id": "health",
+     "label": "Cluster health"
+    }
+   ]
+  }
+ ],
+ "definitions": [
+  {
+   "key": "collector.dedup.heartbeatMinutes",
+   "section": "sources",
+   "tab": "dedup",
+   "label": "Repeat an unchanged sighting at most every",
+   "help": "Unchanged sightings inside this window are dropped at the edge; last-seen still updates on this beat.",
+   "type": "number",
+   "defaultValue": 360,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "minutes",
+   "service": "collector"
+  },
+  {
+   "key": "collector.dedup.maxEntries",
+   "section": "sources",
+   "tab": "dedup",
+   "label": "Subscribers remembered per collector for de-duplication",
+   "help": "Bounded memory: about 120 bytes per subscriber.",
+   "type": "number",
+   "defaultValue": 500000,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "collector"
+  },
+  {
+   "key": "collector.ingestKey",
+   "section": "sources",
+   "tab": "collectors",
+   "label": "Ingest key for HTTP feeds",
+   "help": "Probes and partner feeds send it in X-Ingest-Key.",
+   "type": "string",
+   "defaultValue": "",
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "collector"
+  },
+  {
+   "key": "identity.freshness.default",
+   "section": "identity",
+   "tab": "freshness",
+   "label": "How old a number binding can be before it counts as stale",
+   "help": "Older bindings are shown with a staleness flag and skipped where freshness matters.",
+   "type": "number",
+   "defaultValue": 30,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "days",
+   "service": "identity"
+  },
+  {
+   "key": "identity.freshness.campaigns",
+   "section": "identity",
+   "tab": "freshness",
+   "label": "How old a number binding can be for campaigns",
+   "help": "Older bindings are skipped so messages do not reach a number that moved.",
+   "type": "number",
+   "defaultValue": 30,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "days",
+   "service": "identity"
+  },
+  {
+   "key": "identity.freshness.apis",
+   "section": "identity",
+   "tab": "freshness",
+   "label": "How old a number binding can be for API answers",
+   "help": "Device Data API answers include a staleness flag beyond this.",
+   "type": "number",
+   "defaultValue": 30,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "days",
+   "service": "identity"
+  },
+  {
+   "key": "identity.freshness.fraud",
+   "section": "identity",
+   "tab": "freshness",
+   "label": "How old a number binding can be for fraud cases",
+   "help": "Fraud cases still name the subscriber, marked stale.",
+   "type": "number",
+   "defaultValue": 90,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "days",
+   "service": "identity"
+  },
+  {
+   "key": "identity.conflictWindowSeconds",
+   "section": "identity",
+   "tab": "sources",
+   "label": "Two different numbers this close together are a conflict",
+   "help": "Conflicts are never acted on automatically; an analyst reviews them.",
+   "type": "number",
+   "defaultValue": 60,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "seconds",
+   "service": "identity"
+  },
+  {
+   "key": "identity.lookup.enabled",
+   "section": "identity",
+   "tab": "lookups",
+   "label": "On-demand HLR/HSS lookups by IMSI",
+   "help": "Only where the operator authorises DeviceLens as a GMLC/AS. Pending bindings only.",
+   "type": "boolean",
+   "defaultValue": false,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "identity"
+  },
+  {
+   "key": "identity.lookup.method",
+   "section": "identity",
+   "tab": "lookups",
+   "label": "Lookup method",
+   "help": "Passed to the lookup gateway.",
+   "type": "select",
+   "defaultValue": "SLH",
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "options": [
+    {
+     "label": "SLH",
+     "value": "SLH"
+    },
+    {
+     "label": "SH",
+     "value": "SH"
+    },
+    {
+     "label": "SRI_LCS",
+     "value": "SRI_LCS"
+    }
+   ],
+   "service": "identity"
+  },
+  {
+   "key": "identity.lookup.ratePerSecond",
+   "section": "identity",
+   "tab": "lookups",
+   "label": "Lookups per second at most",
+   "help": "Keeps the HLR/HSS load negligible.",
+   "type": "number",
+   "defaultValue": 20,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "per second",
+   "service": "identity"
+  },
+  {
+   "key": "identity.lookup.quietHours",
+   "section": "identity",
+   "tab": "lookups",
+   "label": "No lookups between",
+   "help": "Local time, e.g. 00-06.",
+   "type": "string",
+   "defaultValue": "00-06",
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "identity"
+  },
+  {
+   "key": "identity.noNumberSims.webhookCampaigns",
+   "section": "identity",
+   "tab": "no-number",
+   "label": "Let webhook campaigns reach SIMs without a number",
+   "help": "Keyed by IMSI or ICCID, e.g. towards an IoT platform. SMS always skips them.",
+   "type": "boolean",
+   "defaultValue": true,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "campaigns"
+  },
+  {
+   "key": "rules.heartbeatMinutes",
+   "section": "rules",
+   "tab": "templates",
+   "label": "Publish an unchanged subscriber state at least every",
+   "help": "Keeps downstream stores fresh without writing on every sighting.",
+   "type": "number",
+   "defaultValue": 360,
+   "scope": "tenant",
+   "applies": "live",
+   "requiredRole": "fraud",
+   "unit": "minutes",
+   "service": "detector"
+  },
+  {
+   "key": "rules.baselineSize",
+   "section": "rules",
+   "tab": "templates",
+   "label": "Devices remembered per subscriber",
+   "help": "Used to tell a returning phone from a new one (dual-SIM, spare phone).",
+   "type": "number",
+   "defaultValue": 4,
+   "scope": "tenant",
+   "applies": "live",
+   "requiredRole": "fraud",
+   "service": "detector"
+  },
+  {
+   "key": "rules.iotImsiPrefixes",
+   "section": "rules",
+   "tab": "allowlists",
+   "label": "IMSI prefixes of IoT SIMs",
+   "help": "Used by IoT SIM in handset and analytics.",
+   "type": "multiselect",
+   "defaultValue": [],
+   "scope": "tenant",
+   "applies": "live",
+   "requiredRole": "fraud",
+   "service": "detector"
+  },
+  {
+   "key": "eir.role",
+   "section": "eir",
+   "tab": "roles",
+   "label": "What this site's EIR Gateway does with list hits",
+   "help": "Observer answers white and only counts; pre-filter answers grey for black hits; full answers as listed.",
+   "type": "select",
+   "defaultValue": "OBSERVER",
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "options": [
+    {
+     "label": "OBSERVER",
+     "value": "OBSERVER"
+    },
+    {
+     "label": "PRE_FILTER",
+     "value": "PRE_FILTER"
+    },
+    {
+     "label": "FULL",
+     "value": "FULL"
+    }
+   ],
+   "service": "eir"
+  },
+  {
+   "key": "eir.lists.black",
+   "section": "eir",
+   "tab": "safety",
+   "label": "Black list active",
+   "help": "Kill switch for black-list answers.",
+   "type": "boolean",
+   "defaultValue": true,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "eir"
+  },
+  {
+   "key": "eir.lists.grey",
+   "section": "eir",
+   "tab": "safety",
+   "label": "Grey list active",
+   "help": "Kill switch for grey-list answers.",
+   "type": "boolean",
+   "defaultValue": true,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "eir"
+  },
+  {
+   "key": "eir.safety.latencyBudgetMicros",
+   "section": "eir",
+   "tab": "safety",
+   "label": "Answer white if a decision takes longer than",
+   "help": "Fail open rather than delay an attach.",
+   "type": "number",
+   "defaultValue": 2000,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "microseconds",
+   "service": "eir"
+  },
+  {
+   "key": "eir.safety.maxPolicyAgeSeconds",
+   "section": "eir",
+   "tab": "safety",
+   "label": "Answer white if the policy feed is silent for",
+   "help": "Protects against a stale list after a Kafka outage.",
+   "type": "number",
+   "defaultValue": 60,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "seconds",
+   "service": "eir"
+  },
+  {
+   "key": "campaigns.smpp.host",
+   "section": "campaigns",
+   "tab": "channels",
+   "label": "SMSC host",
+   "help": "SMPP 3.4 transceiver.",
+   "type": "string",
+   "defaultValue": "localhost",
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "marketing",
+   "service": "campaigns"
+  },
+  {
+   "key": "campaigns.smpp.port",
+   "section": "campaigns",
+   "tab": "channels",
+   "label": "SMSC port",
+   "help": "",
+   "type": "number",
+   "defaultValue": 2775,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "marketing",
+   "service": "campaigns"
+  },
+  {
+   "key": "campaigns.smpp.window",
+   "section": "campaigns",
+   "tab": "channels",
+   "label": "Messages in flight to the SMSC",
+   "help": "Back-pressure: sending slows when the SMSC is slow.",
+   "type": "number",
+   "defaultValue": 64,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "marketing",
+   "service": "campaigns"
+  },
+  {
+   "key": "campaigns.makerChecker",
+   "section": "campaigns",
+   "tab": "approvals",
+   "label": "Someone else must approve a campaign",
+   "help": "The creator cannot approve their own campaign.",
+   "type": "boolean",
+   "defaultValue": true,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "campaigns"
+  },
+  {
+   "key": "campaigns.defaults.quietHours",
+   "section": "campaigns",
+   "tab": "limits",
+   "label": "Default quiet hours",
+   "help": "No sends in this window unless a campaign overrides it.",
+   "type": "string",
+   "defaultValue": "21-08",
+   "scope": "tenant",
+   "applies": "live",
+   "requiredRole": "marketing",
+   "service": "campaigns"
+  },
+  {
+   "key": "campaigns.defaults.frequencyCapDays",
+   "section": "campaigns",
+   "tab": "limits",
+   "label": "At most one campaign message per number every",
+   "help": "Applies across campaigns.",
+   "type": "number",
+   "defaultValue": 7,
+   "scope": "tenant",
+   "applies": "live",
+   "requiredRole": "marketing",
+   "unit": "days",
+   "service": "campaigns"
+  },
+  {
+   "key": "campaigns.defaults.throttlePerSec",
+   "section": "campaigns",
+   "tab": "limits",
+   "label": "Default send rate",
+   "help": "Per campaign.",
+   "type": "number",
+   "defaultValue": 50,
+   "scope": "tenant",
+   "applies": "live",
+   "requiredRole": "marketing",
+   "unit": "per second",
+   "service": "campaigns"
+  },
+  {
+   "key": "network.nrBands",
+   "section": "catalog",
+   "tab": "rules",
+   "label": "Our 5G bands",
+   "help": "Devices supporting at least one of these count as 5G-ready for our network.",
+   "type": "multiselect",
+   "defaultValue": [
+    "n78",
+    "n41",
+    "n28"
+   ],
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "options": [
+    {
+     "label": "n1",
+     "value": "n1"
+    },
+    {
+     "label": "n3",
+     "value": "n3"
+    },
+    {
+     "label": "n5",
+     "value": "n5"
+    },
+    {
+     "label": "n7",
+     "value": "n7"
+    },
+    {
+     "label": "n8",
+     "value": "n8"
+    },
+    {
+     "label": "n20",
+     "value": "n20"
+    },
+    {
+     "label": "n28",
+     "value": "n28"
+    },
+    {
+     "label": "n38",
+     "value": "n38"
+    },
+    {
+     "label": "n40",
+     "value": "n40"
+    },
+    {
+     "label": "n41",
+     "value": "n41"
+    },
+    {
+     "label": "n77",
+     "value": "n77"
+    },
+    {
+     "label": "n78",
+     "value": "n78"
+    },
+    {
+     "label": "n79",
+     "value": "n79"
+    }
+   ],
+   "service": "intelligence"
+  },
+  {
+   "key": "insights.activeDays",
+   "section": "catalog",
+   "tab": "rules",
+   "label": "Active base: seen within",
+   "help": "Subscribers older than this drop out of insights and segments.",
+   "type": "number",
+   "defaultValue": 30,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "days",
+   "service": "intelligence"
+  },
+  {
+   "key": "cases.minSeverity",
+   "section": "rules",
+   "tab": "templates",
+   "label": "Open fraud cases from severity",
+   "help": "Lower-severity events stay events.",
+   "type": "select",
+   "defaultValue": "HIGH",
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "fraud",
+   "options": [
+    {
+     "label": "MEDIUM",
+     "value": "MEDIUM"
+    },
+    {
+     "label": "HIGH",
+     "value": "HIGH"
+    },
+    {
+     "label": "CRITICAL",
+     "value": "CRITICAL"
+    }
+   ],
+   "service": "intelligence"
+  },
+  {
+   "key": "privacy.maskImei",
+   "section": "privacy",
+   "tab": "masking",
+   "label": "Mask IMEIs on screen",
+   "help": "Show TAC and last two digits unless the user has the reveal role.",
+   "type": "boolean",
+   "defaultValue": true,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "intelligence"
+  },
+  {
+   "key": "privacy.retention.eventsDays",
+   "section": "privacy",
+   "tab": "retention",
+   "label": "Keep events for",
+   "help": "ClickHouse TTL on events and changes.",
+   "type": "number",
+   "defaultValue": 400,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "days",
+   "service": "clickhouse"
+  },
+  {
+   "key": "privacy.retention.rawObservationsHours",
+   "section": "privacy",
+   "tab": "retention",
+   "label": "Keep raw observations for",
+   "help": "Kafka retention of dmc.obs.raw.",
+   "type": "number",
+   "defaultValue": 24,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "unit": "hours",
+   "service": "kafka"
+  },
+  {
+   "key": "system.kafka.partitions",
+   "section": "system",
+   "tab": "storage",
+   "label": "Partitions on hot topics",
+   "help": "Sized per SIZING.md (48 for 30–50M subscribers).",
+   "type": "number",
+   "defaultValue": 12,
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "service": "kafka"
+  },
+  {
+   "key": "system.edition",
+   "section": "tenants",
+   "tab": "list",
+   "label": "Edition",
+   "help": "MNO (own HLR/HSS and STP) or MVNO (host network, OCS feed, SIM inventory).",
+   "type": "select",
+   "defaultValue": "MNO",
+   "scope": "tenant",
+   "applies": "restart",
+   "requiredRole": "admin",
+   "options": [
+    {
+     "label": "MNO",
+     "value": "MNO"
+    },
+    {
+     "label": "MVNO",
+     "value": "MVNO"
+    }
+   ]
+  }
+ ]
+}

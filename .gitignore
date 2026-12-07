@@ -1,0 +1,16 @@
+target/
+node_modules/
+dist/
+*.log
+.DS_Store
+# lab preview build embeds third-party product images; keep only the source
+docs/site/console-preview/index.html
+# third-party and private material (lab data, vendor builds): never committed
+external/
+
+# lab runtime
+deploy/lab/lab.env
+deploy/lab/logs/
+deploy/lab/state/
+__pycache__/
+*.pyc

@@ -1,0 +1,17 @@
+{
+  "name": "devicelens-docs-pdf",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Builds the DeviceLens documentation PDFs from docs/*.md",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "marked": "14.1.4",
+    "mermaid": "11.4.1",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "4.10.38",
+    "puppeteer-core": "23.11.1"
+  }
+}

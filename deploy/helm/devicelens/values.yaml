@@ -1,0 +1,63 @@
+# Infrastructure is provided by the platform team (managed or operator-run): point to it here.
+global:
+  tenant: default
+  image:
+    registry: registry.local/devicelens
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  kafkaBootstrap: kafka:9092
+  postgresUrl: jdbc:postgresql://postgres:5432/devicelens
+  clickhouseUrl: http://clickhouse:8123
+  # Secret with PG_PASSWORD, CH_PASSWORD, DEVICELENS_SERVICE_KEY, DEVICELENS_JWT_SECRET, DEVICELENS_TOKEN_KEY
+  secretName: devicelens-secrets
+
+services:
+  collector:
+    enabled: true
+    port: 8420
+    replicas: 2
+    resources: { requests: { cpu: "1", memory: 1Gi }, limits: { memory: 1536Mi } }
+    # The SS7/Diameter edge normally runs on VMs (ARCHITECTURE.md §10). In clusters that allow it,
+    # hostNetwork exposes the mirror ports directly on the node.
+    hostNetwork: false
+    extraPorts: [{ name: diameter, port: 3868 }, { name: m3ua, port: 2905 }]
+  detector:
+    enabled: true
+    port: 8430
+    replicas: 3
+    stateful: true            # RocksDB state on a PVC; standby replicas for fast failover
+    storage: 50Gi
+    env: { DETECTOR_THREADS: "4", DETECTOR_STANDBY: "1", DETECTOR_STATE_DIR: /state }
+    resources: { requests: { cpu: "2", memory: 4Gi }, limits: { memory: 6Gi } }
+  identity:
+    enabled: true
+    port: 8440
+    replicas: 2
+    resources: { requests: { cpu: 500m, memory: 1Gi }, limits: { memory: 1536Mi } }
+  intelligence:
+    enabled: true
+    port: 8450
+    replicas: 2
+    resources: { requests: { cpu: "1", memory: 2Gi }, limits: { memory: 3Gi } }
+  campaigns:
+    enabled: true
+    port: 8460
+    replicas: 1
+    resources: { requests: { cpu: 500m, memory: 1Gi }, limits: { memory: 1536Mi } }
+  eir:
+    enabled: false            # inline EIR is a separate, hardened deployment; usually VMs
+    port: 8425
+    replicas: 2
+    hostNetwork: false
+    extraPorts: [{ name: s13, port: 3869 }, { name: m3ua, port: 2906 }]
+    resources: { requests: { cpu: "1", memory: 512Mi }, limits: { memory: 768Mi } }
+  control:
+    enabled: true
+    port: 8470
+    replicas: 2
+    resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 768Mi } }
+
+ingress:
+  enabled: false
+  host: devicelens.example.net
+  className: nginx

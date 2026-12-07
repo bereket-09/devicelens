@@ -1,0 +1,73 @@
+# Signal Collector. Every value can be overridden by environment variables (Spring relaxed binding),
+# e.g. DEVICELENS_TENANT, SPRING_KAFKA_BOOTSTRAP_SERVERS, SPRING_DATASOURCE_URL.
+server:
+  port: ${PORT:8420}
+  shutdown: graceful
+spring:
+  application:
+    name: devicelens-collector
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      batch-size: 65536
+      acks: all
+      compression-type: lz4
+      properties:
+        enable.idempotence: true
+        linger.ms: 5
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  packages-to-scan: com.devicelens
+  info:
+    title: DeviceLens collector API
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      service: devicelens-collector
+devicelens:
+  country-code: ${DEVICELENS_COUNTRY_CODE:}   # e.g. 999: national-format numbers from any source become 999…
+  allow-default-secrets: ${DEVICELENS_ALLOW_DEFAULT_SECRETS:false}   # lab only: published default secrets
+  home-plmn: ${DEVICELENS_HOME_PLMN:00101}
+  tenant: ${DEVICELENS_TENANT:lab}
+  site: ${DEVICELENS_SITE:lab-1}
+  collector:
+    allowed-peers: ${DEVICELENS_ALLOWED_PEERS:}   # e.g. 10.20.1.5,10.20.2.0/24 (DRA/STP/MME addresses); empty = any (lab)
+    id: ${COLLECTOR_ID:col-lab-1}
+    site: ${DEVICELENS_SITE:lab-1}
+    ingest-key: ${DEVICELENS_INGEST_KEY:lab-ingest-key}
+    dedup:
+      max-entries: ${COLLECTOR_DEDUP_MAX:2000000}   # ~100 B per IMSI incl. key: size to the active IMSIs this collector sees
+      heartbeat-minutes: ${COLLECTOR_HEARTBEAT_MIN:360}
+    diameter:
+      enabled: ${COLLECTOR_DIAMETER_ENABLED:true}
+      port: ${COLLECTOR_DIAMETER_PORT:3868}
+      origin-host: ${COLLECTOR_DIAMETER_HOST:devicelens-collector.lab}
+      origin-realm: ${COLLECTOR_DIAMETER_REALM:lab}
+      transport: ${COLLECTOR_DIAMETER_TRANSPORT:tcp}   # tcp | sctp (Linux + lksctp; PPID 46)
+    m3ua:
+      enabled: ${COLLECTOR_M3UA_ENABLED:true}
+      port: ${COLLECTOR_M3UA_PORT:2905}
+      transport: ${COLLECTOR_M3UA_TRANSPORT:tcp}       # tcp | sctp (Linux + lksctp; PPID 3)
+    files:
+      enabled: ${COLLECTOR_FILES_ENABLED:true}
+      records-dir: ${COLLECTOR_RECORDS_DIR:/data/records}
+      provisioning-dir: ${COLLECTOR_PROVISIONING_DIR:/data/provisioning}
+      scan-seconds: 5

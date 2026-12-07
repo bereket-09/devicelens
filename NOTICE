@@ -1,0 +1,45 @@
+DeviceLens
+Copyright 2026 Bereket Zelalem
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party data sources
+------------------------
+
+This repository does not ship device catalog data. The catalog builders in
+tools/catalog-builder download or read the sources below at build time; each
+source keeps its own licence, and a catalog you build from them must carry the
+attributions they require. See docs/CATALOG.md for how each source is used.
+
+- MoazEb/tac-database (https://github.com/MoazEb/tac-database)
+  TAC to brand and model. Labelled MIT by its author; provenance of the data is
+  not stated. Use for lab and development only unless provenance is confirmed.
+
+- Osmocom TAC database (https://tacdb.osmocom.org/)
+  TAC to brand, model and aliases. CC BY-SA 3.0. Attribution and share-alike
+  apply to data derived from it.
+
+- TechAPI (https://github.com/GetTechAPI/TechAPI)
+  Device specifications, bands and features. Data CC BY-SA 4.0. Attribution
+  and share-alike apply to data derived from it; per-record source URLs are kept
+  in the built catalog.
+
+- Google Play supported devices list (https://support.google.com/googleplay/answer/1727131)
+  Model code to marketing name. Published by Google for developers.
+
+- Wikidata (https://www.wikidata.org/) and Wikimedia Commons (https://commons.wikimedia.org/)
+  Device OS, release dates and photos. Wikidata data is CC0. Commons photos are
+  under their own free licences; the builder records the author and licence of
+  each photo, and the console shows them next to the photo.
+
+- GSMA Device Database
+  Not included. Operators supply their own licensed export ("bring your own
+  GSMA file"), which tools/catalog-builder/gsma_import.py converts.
+
+Trademarks
+----------
+
+Device brand and model names are trademarks of their respective owners and are
+used only to identify devices. Operator names, subscribers, numbers and
+addresses in the console mock data and documentation are fictional (MCC/MNC
+001/01 test IMSIs, +999 numbers, example.com).

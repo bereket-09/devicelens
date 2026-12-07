@@ -1,0 +1,22 @@
+# Lab SMSC simulator (never deployed in production).
+server:
+  port: ${PORT:8495}
+spring:
+  application:
+    name: devicelens-smppsim
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      service: devicelens-smppsim
+smppsim:
+  port: ${SMPP_PORT:2775}
+  fail-rate: 0.03
+  stop-rate: 0.002
+  receipt-delay-ms: 300
+  throttle-per-sec: 0

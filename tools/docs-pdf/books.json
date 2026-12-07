@@ -1,0 +1,27 @@
+{
+  "version": "1.0",
+  "date": "2026-11-17",
+  "books": [
+    {
+      "file": "DeviceLens-Technical-Documentation.pdf",
+      "title": "Technical Documentation",
+      "subtitle": "Device Management Center for mobile operators, MVNOs and A2P aggregators: product, architecture, integration, operation and performance.",
+      "parts": [
+        { "name": "Product", "chapters": ["SPEC.md"] },
+        { "name": "Architecture", "chapters": ["ARCHITECTURE.md", "IDENTITY.md", "RULES.md", "CATALOG.md"] },
+        { "name": "Integration", "chapters": ["INTEGRATIONS.md", "CONTRACTS.md"] },
+        { "name": "Operation", "chapters": ["RUN.md", "ADMIN.md", "CONFIGURATION.md", "CONSOLE.md", "REPORTS.md"] },
+        { "name": "Capacity and performance", "chapters": ["SIZING.md", "PERFORMANCE.md", "QUERY-PERFORMANCE.md"] }
+      ]
+    },
+    {
+      "file": "DeviceLens-Integration-Guide.pdf",
+      "title": "Integration Guide",
+      "subtitle": "Connecting DeviceLens to the network and to operator systems: every connector, what the operator provides, failure behaviour and go-live checks.",
+      "parts": [
+        { "name": "Integration", "chapters": ["INTEGRATIONS.md", "CONTRACTS.md"] },
+        { "name": "Reference", "chapters": ["IDENTITY.md", "CONFIGURATION.md", "SIZING.md"] }
+      ]
+    }
+  ]
+}

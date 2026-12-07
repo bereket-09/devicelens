@@ -1,0 +1,38 @@
+# Lab traffic generator (never deployed in production).
+server:
+  port: ${PORT:8490}
+spring:
+  application:
+    name: devicelens-labgen
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      acks: 1
+      compression-type: lz4
+      batch-size: 262144
+      buffer-memory: 67108864
+      properties:
+        linger.ms: 20
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      service: devicelens-labgen
+devicelens:
+  tenant: ${DEVICELENS_TENANT:lab}
+lab:
+  catalog: ${LAB_CATALOG:../../external/catalog-sources/lab-catalog/catalog.jsonl}
+  collector:
+    url: ${LAB_COLLECTOR_URL:http://localhost:8420}
+    host: ${LAB_COLLECTOR_HOST:localhost}
+    diameter-port: 3868
+    m3ua-port: 2905
+    ingest-key: ${LAB_INGEST_KEY:lab-ingest-key}
+  eir:
+    host: ${LAB_EIR_HOST:localhost}
+    s13-port: 3869

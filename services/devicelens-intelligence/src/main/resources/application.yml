@@ -1,0 +1,104 @@
+# Device Intelligence. Every value can be overridden by environment variables (Spring relaxed binding),
+# e.g. DEVICELENS_TENANT, SPRING_KAFKA_BOOTSTRAP_SERVERS, SPRING_DATASOURCE_URL.
+server:
+  port: ${PORT:8450}
+  shutdown: graceful
+spring:
+  application:
+    name: devicelens-intelligence
+  threads:
+    virtual:
+      enabled: true
+  task:
+    scheduling:
+      pool:
+        size: 4      # webhooks, alerts, reports and sweepers must not wait on each other
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  servlet:
+    multipart:
+      max-file-size: 512MB
+      max-request-size: 512MB
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      auto-offset-reset: earliest
+      max-poll-records: 5000
+      properties:
+        fetch.min.bytes: 65536
+        fetch.max.wait.ms: 500
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      batch-size: 131072
+      acks: all
+      compression-type: lz4
+      properties:
+        enable.idempotence: true
+        linger.ms: 5
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:15432/devicelens}?currentSchema=intelligence
+    username: ${PG_USER:devicelens}
+    password: ${PG_PASSWORD:devicelens-lab}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    schemas: intelligence
+    create-schemas: true
+    # CREATE INDEX CONCURRENTLY (V10) waits for every older transaction, including Flyway's own lock
+    # transaction: use the session advisory lock instead so the build can finish.
+    postgresql:
+      transactional-lock: false
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  packages-to-scan: com.devicelens
+  info:
+    title: DeviceLens intelligence API
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      service: devicelens-intelligence
+    distribution:
+      # 8 latency buckets per endpoint (not the ~70 of a full histogram): enough for p95 and "% under 100 ms"
+      slo:
+        http.server.requests: 25ms,50ms,100ms,250ms,500ms,1s,2s,5s
+devicelens:
+  allow-default-secrets: ${DEVICELENS_ALLOW_DEFAULT_SECRETS:false}   # lab only: published default secrets
+  allow-private-webhooks: ${DEVICELENS_ALLOW_PRIVATE_WEBHOOKS:false}  # lab only: webhook receivers on internal addresses
+  tenant: ${DEVICELENS_TENANT:lab}
+  site: ${DEVICELENS_SITE:lab-1}
+  service-key: ${DEVICELENS_SERVICE_KEY:lab-service-key}
+  identity:
+    url: ${DEVICELENS_IDENTITY_URL:http://localhost:8440}
+  clickhouse:
+    url: ${CH_URL:http://localhost:18123}
+    user: ${CH_USER:devicelens}
+    password: ${CH_PASSWORD:devicelens-lab}
+    database: ${CH_DATABASE:devicelens}
+  network:
+    nr-bands: ${DEVICELENS_NR_BANDS:n78,n41,n28}   # the operator's 5G bands → supportsOurNr
+  catalog:
+    images-dir: ${DEVICELENS_IMAGES_DIR:}           # model images (lab: external/catalog-sources/images)
+    import-dir: ${DEVICELENS_CATALOG_DIR:}          # server-side import folder (GSMA export, lab catalog)
+  insights:
+    active-days: 30
+  intelligence:
+    state-consumers: 3
+  cases:
+    min-severity: HIGH
+  device-data:
+    lab-key: ${DEVICELENS_DEVICE_DATA_LAB_KEY:}
+

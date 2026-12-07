@@ -1,0 +1,64 @@
+# EIR Gateway. Every value can be overridden by environment variables (Spring relaxed binding),
+# e.g. DEVICELENS_TENANT, SPRING_KAFKA_BOOTSTRAP_SERVERS, SPRING_DATASOURCE_URL.
+server:
+  port: ${PORT:8425}
+  shutdown: graceful
+spring:
+  application:
+    name: devicelens-eir
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      acks: 1                       # observations are telemetry for the EIR: never wait on them
+      compression-type: lz4
+      properties:
+        enable.idempotence: false
+        linger.ms: 5
+        max.block.ms: 50              # a slow or absent broker must not block the answer path
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      service: devicelens-eir
+devicelens:
+  allow-default-secrets: ${DEVICELENS_ALLOW_DEFAULT_SECRETS:false}   # lab only: published default secrets
+  service-key: ${DEVICELENS_SERVICE_KEY:lab-service-key}
+  tenant: ${DEVICELENS_TENANT:lab}
+  site: ${DEVICELENS_SITE:lab-1}
+  eir:
+    allowed-peers: ${DEVICELENS_ALLOWED_PEERS:}   # e.g. 10.20.1.5,10.20.2.0/24 (DRA/STP/MME addresses); empty = any (lab)
+    id: ${DEVICELENS_EIR_ID:eir-lab-1}
+    site: ${DEVICELENS_SITE:lab-1}
+    role: ${DEVICELENS_EIR_ROLE:OBSERVER}      # OBSERVER | PRE_FILTER | FULL (CONFIGURATION.md: role change wizard)
+    lists:                                     # per-list kill switches
+      black: true
+      grey: true
+      white: true
+    safety:
+      latency-budget-micros: 5000              # slower decisions answer white (GC pauses included: run G1 or ZGC)
+      max-policy-age-seconds: 60               # policy consumer silent this long → fail open
+      kill-switch: ${DEVICELENS_EIR_KILL:false}
+    diameter:
+      enabled: true
+      port: ${DEVICELENS_EIR_S13_PORT:3869}
+      origin-host: eir.devicelens.lab
+      origin-realm: devicelens.lab
+    map:
+      enabled: true
+      port: ${DEVICELENS_EIR_M3UA_PORT:2906}
+      local-gt: ${DEVICELENS_EIR_GT:}
+

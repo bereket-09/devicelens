@@ -1,0 +1,46 @@
+# Detection Engine. Every value can be overridden by environment variables (Spring relaxed binding),
+# e.g. DEVICELENS_TENANT, SPRING_KAFKA_BOOTSTRAP_SERVERS, SPRING_DATASOURCE_URL.
+server:
+  port: ${PORT:8430}
+  shutdown: graceful
+spring:
+  application:
+    name: devicelens-detector
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+    producer:
+      acks: all
+      compression-type: lz4
+      properties:
+        enable.idempotence: true
+        linger.ms: 5
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      service: devicelens-detector
+devicelens:
+  tenant: ${DEVICELENS_TENANT:lab}
+  site: ${DEVICELENS_SITE:lab-1}
+  detector:
+    application-id: ${DETECTOR_APP_ID:devicelens-detector}
+    state-dir: ${DETECTOR_STATE_DIR:/tmp/devicelens-detector}
+    threads: ${DETECTOR_THREADS:2}
+    standby-replicas: ${DETECTOR_STANDBY:0}
+    guarantee: ${DETECTOR_GUARANTEE:at_least_once}
+    instance-id: ${HOSTNAME:}
+  topics:
+    replicas: ${DEVICELENS_TOPICS_REPLICAS:1}
+    partition-multiplier: ${DEVICELENS_TOPICS_MULTIPLIER:1}

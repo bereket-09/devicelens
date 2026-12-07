@@ -1,0 +1,6 @@
+apiVersion: v2
+name: devicelens
+description: DeviceLens Device Management Center (services; Kafka, Postgres and ClickHouse are external)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

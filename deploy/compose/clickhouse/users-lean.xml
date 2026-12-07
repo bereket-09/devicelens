@@ -1,0 +1,9 @@
+<clickhouse>
+    <profiles>
+        <default>
+            <max_memory_usage>600000000</max_memory_usage>
+            <max_threads>2</max_threads>
+            <log_queries>0</log_queries>
+        </default>
+    </profiles>
+</clickhouse>

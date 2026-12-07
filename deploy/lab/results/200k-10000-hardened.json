@@ -1,0 +1,448 @@
+{
+ "name": "200k-10000-hardened",
+ "population": 200000,
+ "target_rate": 10000,
+ "seconds": 120,
+ "feeds": "kafka",
+ "generator": {
+  "sent": {
+   "kafka": 1200000
+  },
+  "achieved_per_s": 10000
+ },
+ "steady": {
+  "generated_per_s": 9858,
+  "detector_per_s": 10306,
+  "states_per_s": 2764,
+  "max_total_lag": 17718,
+  "max_cpu": {
+   "collector": 0.0,
+   "control": 0.0,
+   "labgen": 0.04,
+   "eir": 0.0,
+   "identity": 0.01,
+   "detector": 0.1,
+   "smppsim": 0.01,
+   "campaigns": 0.01,
+   "intelligence": 0.02
+  },
+  "max_heap_mb": {
+   "collector": 50,
+   "control": 42,
+   "labgen": 157,
+   "identity": 48,
+   "detector": 92,
+   "smppsim": 35,
+   "campaigns": 123,
+   "intelligence": 108,
+   "eir": 50
+  }
+ },
+ "drain_seconds": 0,
+ "containers_at_end": {
+  "dl-clickhouse": "429.4MiB / 1.367GiB 11.06%",
+  "dl-postgres": "205MiB / 512MiB 5.71%",
+  "dl-grafana": "65.59MiB / 256MiB 0.06%",
+  "dl-prometheus": "113.5MiB / 256MiB 0.09%",
+  "dl-redpanda": "550.8MiB / 900MiB 9.77%"
+ },
+ "samples": [
+  {
+   "t": 10,
+   "generated_per_s": 0,
+   "detector_per_s": 4778,
+   "states_per_s": 147,
+   "events_per_s": 0,
+   "lag": {
+    "devicelens-detector": 7311,
+    "devicelens-intelligence-state": 549,
+    "devicelens-intelligence-events": 10,
+    "devicelens-intelligence-changes": 212,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.04,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.1,
+    "smppsim": 0.0,
+    "campaigns": 0.01,
+    "intelligence": 0.02
+   },
+   "heap_mb": {
+    "collector": 50,
+    "control": 32,
+    "labgen": 132,
+    "identity": 35,
+    "detector": 65,
+    "smppsim": 23,
+    "campaigns": 101,
+    "intelligence": 50,
+    "eir": 31
+   }
+  },
+  {
+   "t": 22,
+   "generated_per_s": 7378,
+   "detector_per_s": 11664,
+   "states_per_s": 2854,
+   "events_per_s": 30,
+   "lag": {
+    "devicelens-detector": 9796,
+    "devicelens-intelligence-state": 1417,
+    "devicelens-intelligence-events": 13,
+    "devicelens-intelligence-changes": 172,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.02,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.09,
+    "smppsim": 0.01,
+    "campaigns": 0.01,
+    "intelligence": 0.02
+   },
+   "heap_mb": {
+    "collector": 36,
+    "control": 39,
+    "labgen": 153,
+    "identity": 41,
+    "detector": 64,
+    "smppsim": 33,
+    "campaigns": 101,
+    "intelligence": 52,
+    "eir": 37
+   }
+  },
+  {
+   "t": 34,
+   "generated_per_s": 10027,
+   "detector_per_s": 11259,
+   "states_per_s": 2764,
+   "events_per_s": 22,
+   "lag": {
+    "devicelens-detector": 10947,
+    "devicelens-intelligence-state": 1131,
+    "devicelens-intelligence-events": 23,
+    "devicelens-intelligence-changes": 661,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.02,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.09,
+    "smppsim": 0.0,
+    "campaigns": 0.01,
+    "intelligence": 0.02
+   },
+   "heap_mb": {
+    "collector": 39,
+    "control": 42,
+    "labgen": 150,
+    "identity": 37,
+    "detector": 92,
+    "smppsim": 34,
+    "campaigns": 99,
+    "intelligence": 69,
+    "eir": 40
+   }
+  },
+  {
+   "t": 45,
+   "generated_per_s": 9990,
+   "detector_per_s": 11000,
+   "states_per_s": 2838,
+   "events_per_s": 20,
+   "lag": {
+    "devicelens-detector": 14786,
+    "devicelens-intelligence-state": 964,
+    "devicelens-intelligence-events": 0,
+    "devicelens-intelligence-changes": 751,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.02,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.07,
+    "smppsim": 0.0,
+    "campaigns": 0.01,
+    "intelligence": 0.02
+   },
+   "heap_mb": {
+    "collector": 42,
+    "control": 29,
+    "labgen": 123,
+    "identity": 48,
+    "detector": 41,
+    "smppsim": 26,
+    "campaigns": 119,
+    "intelligence": 40,
+    "eir": 43
+   }
+  },
+  {
+   "t": 57,
+   "generated_per_s": 9976,
+   "detector_per_s": 9994,
+   "states_per_s": 2903,
+   "events_per_s": 16,
+   "lag": {
+    "devicelens-detector": 8733,
+    "devicelens-intelligence-state": 8388,
+    "devicelens-intelligence-events": 1,
+    "devicelens-intelligence-changes": 596,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.02,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.1,
+    "smppsim": 0.0,
+    "campaigns": 0.01,
+    "intelligence": 0.02
+   },
+   "heap_mb": {
+    "collector": 46,
+    "control": 32,
+    "labgen": 139,
+    "identity": 40,
+    "detector": 61,
+    "smppsim": 33,
+    "campaigns": 105,
+    "intelligence": 61,
+    "eir": 47
+   }
+  },
+  {
+   "t": 68,
+   "generated_per_s": 10000,
+   "detector_per_s": 10009,
+   "states_per_s": 2137,
+   "events_per_s": 14,
+   "lag": {
+    "devicelens-detector": 5993,
+    "devicelens-intelligence-state": 9182,
+    "devicelens-intelligence-events": 9,
+    "devicelens-intelligence-changes": 267,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.02,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.08,
+    "smppsim": 0.0,
+    "campaigns": 0.0,
+    "intelligence": 0.02
+   },
+   "heap_mb": {
+    "collector": 49,
+    "control": 36,
+    "labgen": 120,
+    "identity": 45,
+    "detector": 82,
+    "smppsim": 34,
+    "campaigns": 114,
+    "intelligence": 76,
+    "eir": 50
+   }
+  },
+  {
+   "t": 79,
+   "generated_per_s": 10003,
+   "detector_per_s": 10013,
+   "states_per_s": 2341,
+   "events_per_s": 13,
+   "lag": {
+    "devicelens-detector": 8389,
+    "devicelens-intelligence-state": 1003,
+    "devicelens-intelligence-events": 4,
+    "devicelens-intelligence-changes": 530,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.02,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.09,
+    "smppsim": 0.0,
+    "campaigns": 0.0,
+    "intelligence": 0.02
+   },
+   "heap_mb": {
+    "collector": 35,
+    "control": 39,
+    "labgen": 114,
+    "identity": 33,
+    "detector": 66,
+    "smppsim": 35,
+    "campaigns": 123,
+    "intelligence": 74,
+    "eir": 25
+   }
+  },
+  {
+   "t": 90,
+   "generated_per_s": 10000,
+   "detector_per_s": 10190,
+   "states_per_s": 3500,
+   "events_per_s": 12,
+   "lag": {
+    "devicelens-detector": 5895,
+    "devicelens-intelligence-state": 982,
+    "devicelens-intelligence-events": 3,
+    "devicelens-intelligence-changes": 93,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.02,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.07,
+    "smppsim": 0.0,
+    "campaigns": 0.0,
+    "intelligence": 0.01
+   },
+   "heap_mb": {
+    "collector": 41,
+    "control": 42,
+    "labgen": 105,
+    "identity": 46,
+    "detector": 73,
+    "smppsim": 18,
+    "campaigns": 96,
+    "intelligence": 79,
+    "eir": 28
+   }
+  },
+  {
+   "t": 101,
+   "generated_per_s": 9988,
+   "detector_per_s": 10155,
+   "states_per_s": 2825,
+   "events_per_s": 11,
+   "lag": {
+    "devicelens-detector": 7619,
+    "devicelens-intelligence-state": 896,
+    "devicelens-intelligence-events": 0,
+    "devicelens-intelligence-changes": 228,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.01,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.06,
+    "smppsim": 0.0,
+    "campaigns": 0.0,
+    "intelligence": 0.01
+   },
+   "heap_mb": {
+    "collector": 44,
+    "control": 29,
+    "labgen": 136,
+    "identity": 32,
+    "detector": 50,
+    "smppsim": 20,
+    "campaigns": 104,
+    "intelligence": 106,
+    "eir": 32
+   }
+  },
+  {
+   "t": 112,
+   "generated_per_s": 9991,
+   "detector_per_s": 10120,
+   "states_per_s": 2829,
+   "events_per_s": 10,
+   "lag": {
+    "devicelens-detector": 5075,
+    "devicelens-intelligence-state": 680,
+    "devicelens-intelligence-events": 3,
+    "devicelens-intelligence-changes": 690,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.02,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.08,
+    "smppsim": 0.0,
+    "campaigns": 0.0,
+    "intelligence": 0.02
+   },
+   "heap_mb": {
+    "collector": 48,
+    "control": 35,
+    "labgen": 112,
+    "identity": 48,
+    "detector": 70,
+    "smppsim": 20,
+    "campaigns": 113,
+    "intelligence": 108,
+    "eir": 38
+   }
+  },
+  {
+   "t": 124,
+   "generated_per_s": 8750,
+   "detector_per_s": 10015,
+   "states_per_s": 2742,
+   "events_per_s": 10,
+   "lag": {
+    "devicelens-detector": 0,
+    "devicelens-intelligence-state": 0,
+    "devicelens-intelligence-events": 0,
+    "devicelens-intelligence-changes": 0,
+    "devicelens-identity-bindings": 0
+   },
+   "cpu": {
+    "collector": 0.0,
+    "control": 0.0,
+    "labgen": 0.01,
+    "eir": 0.0,
+    "identity": 0.01,
+    "detector": 0.07,
+    "smppsim": 0.0,
+    "campaigns": 0.0,
+    "intelligence": 0.02
+   },
+   "heap_mb": {
+    "collector": 34,
+    "control": 39,
+    "labgen": 157,
+    "identity": 46,
+    "detector": 80,
+    "smppsim": 21,
+    "campaigns": 121,
+    "intelligence": 102,
+    "eir": 27
+   }
+  }
+ ],
+ "start": "2026-11-16T23:22:37.905447Z"
+}

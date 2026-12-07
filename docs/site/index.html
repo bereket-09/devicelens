@@ -1,0 +1,904 @@
+<title>DeviceLens DMC Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Architecture, features, flows and build plan for DeviceLens, a multi-RAT Device Management Center by Roha Labs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Kalam:wght@400;700&display=swap">
+<style>
+/* Layout: dark-first engineering dossier. Sticky section index on the left (wide) or a chip bar (narrow);
+   one reading column with full-width figures. Diagrams are hand-drawn SVG generated from specs. */
+:root{
+  --bg:#0b0d10; --surface:#0e1116; --raise:#12161c; --raise-2:#171c24;
+  --line:#ffffff14; --line-2:#ffffff26;
+  --fg:#e8ecf2; --muted:#98a2b3; --soft:#6b7686;
+  --accent:#4571ff; --accent-2:#7e9bff; --accent-ink:#04070f; --accent-wash:#4571ff1f;
+  --ok:#3fb68b; --warn:#e0a64a; --crit:#ef5b52; --info:#7e9bff; --low:#9aa7b8;
+  --node:#151a22; --node-svc:#18213a; --node-store:#14191f;
+  --font-display:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --font-hand:"Kalam","Comic Neue","Segoe Print",cursive;
+  --r:8px;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f5f6f8; --surface:#ffffff; --raise:#f0f2f6; --raise-2:#e8ecf2;
+  --line:#0b142814; --line-2:#0b142829;
+  --fg:#0e141e; --muted:#4c5869; --soft:#748093;
+  --accent:#3459e6; --accent-2:#4571ff; --accent-ink:#ffffff; --accent-wash:#3459e614;
+  --ok:#1f8a63; --warn:#a86b0f; --crit:#c8372f; --info:#3459e6; --low:#5f6b7c;
+  --node:#ffffff; --node-svc:#eaf0ff; --node-store:#f3f5f9;
+  color-scheme:light;
+}}
+:root[data-theme="light"]{
+  --bg:#f5f6f8; --surface:#ffffff; --raise:#f0f2f6; --raise-2:#e8ecf2;
+  --line:#0b142814; --line-2:#0b142829;
+  --fg:#0e141e; --muted:#4c5869; --soft:#748093;
+  --accent:#3459e6; --accent-2:#4571ff; --accent-ink:#ffffff; --accent-wash:#3459e614;
+  --ok:#1f8a63; --warn:#a86b0f; --crit:#c8372f; --info:#3459e6; --low:#5f6b7c;
+  --node:#ffffff; --node-svc:#eaf0ff; --node-store:#f3f5f9;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--font-body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+a{color:var(--accent-2)}
+:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px;border-radius:4px}
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;max-width:1320px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+@media (max-width:1100px){.shell{grid-template-columns:minmax(0,1fr);gap:0}}
+
+/* index */
+.index{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;padding-block:32px;max-height:100vh;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:28px}
+.brand b{font:600 16px/1.1 var(--font-display);letter-spacing:-.01em;display:block}
+.brand small{color:var(--soft);font:500 11px/1.3 var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
+.index ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;counter-reset:s}
+.index li a{display:flex;gap:10px;padding:6px 10px;border-radius:6px;color:var(--muted);text-decoration:none;font-size:13.5px}
+.index li a span{font:500 11px/1.9 var(--font-mono);color:var(--soft);min-width:20px}
+.index li a:hover{background:var(--raise);color:var(--fg)}
+.index li a.on{background:var(--accent-wash);color:var(--fg)}
+.index .meta{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);color:var(--soft);font-size:12px}
+.chipbar{display:none}
+@media (max-width:1100px){
+  .index{display:none}
+  .chipbar{display:flex;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);gap:6px;overflow-x:auto;
+    padding-block:10px;border-bottom:1px solid var(--line);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));
+    padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));scrollbar-width:none}
+  .chipbar a{flex:none;font-size:13px;color:var(--muted);text-decoration:none;padding:5px 10px;border:1px solid var(--line-2);border-radius:999px}
+  .chipbar a.on{color:var(--fg);border-color:var(--accent);background:var(--accent-wash)}
+}
+main{min-width:0}
+
+/* type */
+.eyebrow{font:500 11.5px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-2)}
+h1{font:650 clamp(34px,5vw,56px)/1.04 var(--font-display);letter-spacing:-.03em;margin:14px 0 18px;text-wrap:balance}
+h2{font:620 clamp(24px,2.6vw,30px)/1.15 var(--font-display);letter-spacing:-.02em;margin:10px 0 12px;text-wrap:balance}
+h3{font:600 16px/1.3 var(--font-display);margin:0 0 6px}
+p{margin:0 0 14px;max-width:68ch}
+.lede{font-size:18px;line-height:1.55;color:var(--muted);max-width:62ch}
+.lede strong{color:var(--fg);font-weight:600}
+.muted{color:var(--muted)} .mono{font-family:var(--font-mono);font-size:.92em}
+code{font:500 .86em/1 var(--font-mono);background:var(--raise);border:1px solid var(--line);padding:2px 5px;border-radius:4px}
+
+section{padding-top:72px}
+section > header{margin-bottom:22px}
+.hero{padding-top:44px}
+.hero .tags{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 8px}
+.tag{font:500 12px/1 var(--font-mono);color:var(--muted);border:1px solid var(--line-2);padding:7px 10px;border-radius:999px}
+.tag b{color:var(--fg);font-weight:500}
+
+/* figure + diagram */
+figure{margin:20px 0 8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.figbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.figbar .ttl{font:500 12px/1.2 var(--font-mono);color:var(--soft);letter-spacing:.06em;text-transform:uppercase}
+.views{display:flex;flex-wrap:wrap;gap:6px}
+.views button{font:500 12.5px/1 var(--font-body);color:var(--muted);background:transparent;border:1px solid var(--line-2);border-radius:999px;padding:7px 11px;cursor:pointer}
+.views button:hover{color:var(--fg);border-color:var(--soft)}
+.views button[aria-pressed="true"]{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.canvas{overflow-x:auto;padding:14px 10px 6px}
+.canvas svg{display:block;width:100%;height:auto;min-width:760px;color:var(--fg)}
+.stepnote{min-height:44px;padding:10px 16px 14px;color:var(--muted);font-size:14px;border-top:1px dashed var(--line)}
+.stepnote b{color:var(--fg);font-weight:600}
+figcaption{padding:0 16px 14px;color:var(--soft);font-size:13px}
+
+.dg .n-fill{fill:var(--node)} .dg .svc .n-fill{fill:var(--node-svc)} .dg .store .n-fill{fill:var(--node-store)}
+.dg .ext .n-fill{fill:transparent} .dg .grp .n-fill{fill:transparent} .dg .note .n-fill{fill:transparent}
+.dg .n-ink{fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.dg .ext .n-ink{stroke-dasharray:5 5;opacity:.55} .dg .grp .n-ink{stroke-dasharray:3 6;opacity:.35}
+.dg .note .n-ink{opacity:0}
+.dg .hl .n-ink{stroke:var(--accent-2);opacity:1;stroke-width:1.6}
+.dg .hl .n-fill{fill:var(--accent-wash)}
+.dg .t1{font:600 13px var(--font-hand);fill:currentColor}
+.dg .t2{font:400 11px var(--font-mono);fill:var(--muted)}
+.dg .grp .t1{font:500 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;fill:var(--soft)}
+.dg .note .t1{font:400 12.5px var(--font-hand);fill:var(--muted)}
+.dg .e-ink{fill:none;stroke:currentColor;stroke-width:1.15;opacity:.55;stroke-linecap:round}
+.dg .e-dash .e-ink{stroke-dasharray:6 6}
+.dg .e-head{fill:currentColor;opacity:.6}
+.dg .e-lbg{fill:var(--surface)}
+.dg .e-lbl{font:400 10.5px var(--font-mono);fill:var(--muted)}
+.dg .e-hot .e-ink{stroke:var(--accent-2);opacity:1;stroke-width:1.5} .dg .e-hot .e-head{fill:var(--accent-2);opacity:1}
+.dg .e-hot .e-lbl{fill:var(--fg)}
+.dg g{transition:opacity .25s ease}
+.dg .dim{opacity:.16}
+
+/* blocks */
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:860px){.g3,.g2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 14px;min-width:0}
+.card .k{font:500 11px/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin-bottom:12px;display:flex;justify-content:space-between}
+.card ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+.card li{margin:3px 0}
+.card p{color:var(--muted);font-size:14px;margin-bottom:6px}
+.mark{width:34px;height:34px;flex:none}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:640px}
+th{font:500 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft);text-align:left;padding:11px 14px;border-bottom:1px solid var(--line-2);background:var(--raise)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td b,td strong{color:var(--fg);font-weight:600}
+td code{white-space:nowrap}
+.pill{display:inline-block;font:600 10.5px/1 var(--font-mono);letter-spacing:.06em;padding:4px 7px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.s-INFO{color:var(--info)} .s-LOW{color:var(--low)} .s-MEDIUM{color:var(--warn)} .s-HIGH{color:var(--crit)} .s-CRITICAL{color:var(--accent-ink);background:var(--crit);border-color:var(--crit)}
+.s-Blocker{color:var(--accent-ink);background:var(--crit);border-color:var(--crit)} .s-High{color:var(--crit)} .s-Medium{color:var(--warn)}
+.st-Adopted{color:var(--ok)} .st-Planned{color:var(--info)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+.callout{border-left:2px solid var(--accent);background:var(--accent-wash);padding:12px 16px;border-radius:0 var(--r) var(--r) 0;color:var(--muted);font-size:14.5px;max-width:78ch;margin:16px 0}
+.callout b{color:var(--fg)}
+
+/* hero timeline */
+.tl svg{min-width:720px}
+.tl .lane{font:500 11px var(--font-mono);letter-spacing:.08em;fill:var(--soft)}
+.tl .seg{fill:var(--raise-2);stroke:var(--line-2)}
+.tl .seg.alt{fill:var(--accent-wash);stroke:var(--accent-2)}
+.tl .segt{font:500 11.5px var(--font-mono);fill:var(--fg)}
+.tl .ev{font:600 12.5px var(--font-hand);fill:var(--fg)}
+.tl .evl{stroke:var(--accent-2);stroke-width:1.2;stroke-dasharray:3 4}
+.tl .dot{fill:var(--accent-2)}
+.tl .axis{font:400 10.5px var(--font-mono);fill:var(--soft)}
+
+/* phases */
+.phases{display:grid;gap:10px;margin:16px 0}
+.ph{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1.1fr);gap:18px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.ph .id{font:600 20px/1 var(--font-display);color:var(--accent-2)}
+.ph h3{margin-bottom:4px} .ph p{font-size:13.5px;color:var(--muted);margin:0}
+.ph .done{font-size:13px;color:var(--muted);border-left:1px dashed var(--line-2);padding-left:14px}
+.ph .done b{display:block;font:500 10.5px/1.4 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin-bottom:2px}
+@media (max-width:760px){.ph{grid-template-columns:minmax(0,1fr)}.ph .done{border-left:0;padding-left:0;border-top:1px dashed var(--line-2);padding-top:8px}}
+
+.cfg{display:grid;grid-template-columns:200px minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:16px 0}
+.cfg nav{background:var(--raise);border-right:1px solid var(--line);padding:10px;display:grid;gap:2px;align-content:start}
+.cfg nav button,.cfg .tabs button{font:500 13px/1.2 var(--font-body);text-align:left;color:var(--muted);background:transparent;border:0;border-radius:6px;padding:8px 10px;cursor:pointer}
+.cfg nav button[aria-selected="true"]{background:var(--accent-wash);color:var(--fg)}
+.cfg .pane{padding:16px 18px;min-width:0}
+.cfg .tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.cfg .tabs button{border-radius:6px 6px 0 0;padding:8px 12px}
+.cfg .tabs button[aria-selected="true"]{color:var(--fg);box-shadow:inset 0 -2px 0 var(--accent)}
+.cfg .set{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.cfg .set:last-child{border-bottom:0}
+.cfg .set b{display:block;font-weight:600;font-size:14px}.cfg .set small{color:var(--soft);font-size:12.5px}
+.cfg .val{font:500 13px/1.3 var(--font-mono);color:var(--fg);background:var(--raise);border:1px solid var(--line-2);border-radius:6px;padding:8px 10px;align-self:center}
+.cfg .badge{font:500 10px/1 var(--font-mono);letter-spacing:.06em;color:var(--ok);margin-left:6px}
+.cfg .badge.r{color:var(--warn)}
+@media (max-width:760px){.cfg{grid-template-columns:minmax(0,1fr)}.cfg nav{grid-auto-flow:column;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.cfg .set{grid-template-columns:minmax(0,1fr)}}
+footer{margin-top:80px;padding-top:20px;border-top:1px solid var(--line);color:var(--soft);font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+</style>
+
+<div class="shell">
+  <nav class="index" aria-label="Sections">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="var(--accent)"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="var(--accent-ink)" stroke-width="2.4"/><circle cx="20" cy="20" r="4" fill="var(--accent-ink)"/><path d="M27.5 27.5 33 33" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <div><b>DeviceLens</b><small>DMC blueprint</small></div>
+    </div>
+    <ol id="toc"></ol>
+    <div class="meta">Status: design approved for planning, not yet built.<br>Revision 2026-11-16 · A Roha Labs product</div>
+  </nav>
+
+  <main>
+    <div class="chipbar" id="chips"></div>
+
+    <section class="hero" id="overview" data-t="Overview">
+      <div class="eyebrow">Device Management Center · every RAT · MNO and MVNO</div>
+      <h1>Know every device on the network, the moment it changes.</h1>
+      <p class="lede">DeviceLens follows each subscriber's <strong>IMSI, MSISDN and IMEI</strong> over time, wherever the network reveals them: SS7 MAP, Diameter S6a/S13/Gx/Gy, the OCS, provisioning feeds, and next 5G SBI and IMS. Every change becomes an event that drives <strong>device insight, fraud control, EIR enforcement and targeted campaigns</strong>, and can be shared with other systems through connectors.</p>
+      <div class="tags">
+        <span class="tag"><b>7</b> services</span><span class="tag"><b>8</b> collector adapters</span><span class="tag"><b>14</b> detection events</span><span class="tag">passive · mirror · inline EIR</span><span class="tag">VM-first · Kubernetes optional</span><span class="tag">sized for <b>30 M</b> subscribers/day</span><span class="tag">multi-tenant</span>
+      </div>
+      <figure class="tl">
+        <div class="figbar"><span class="ttl">One subscriber, twelve months (illustrative)</span></div>
+        <div class="canvas"><svg id="timeline" viewBox="0 0 1000 250" role="img" aria-label="Timeline of one subscriber: the phone number stays, the device changes from a 3G feature phone to an LTE smartphone, its software updates, and later a provisioning feed reports a SIM swap"></svg></div>
+        <figcaption>The triplet is stable most of the time. DeviceLens stores and acts on the moments it changes, and keeps where each fact was seen.</figcaption>
+      </figure>
+    </section>
+
+    <section id="how" data-t="How it works">
+      <header><div class="eyebrow">In plain words</div><h2>A standalone platform that watches the network and remembers every device</h2>
+      <p class="muted">DeviceLens runs on its own. It needs copies of the operator's signalling and data feeds, nothing else. Everything it learns is used inside the platform first (console, fraud, EIR, campaigns, insights). Connectors can then share selected results with other systems, such as NAP, a CRM or a BI tool, when an operator wants that.</p></header>
+      <figure data-dg="how">
+        <div class="figbar"><span class="ttl">Network in, decisions out</span><div class="views" role="group" aria-label="Scope"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>Every feature is built from one stream of observations: which SIM, which number, which phone, where and when.</figcaption>
+      </figure>
+      <h3 style="margin-top:30px">How each feature works</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Feature</th><th>How DeviceLens detects it</th></tr></thead>
+        <tbody>
+          <tr><td><b>Brand, model, OS, 5G capability</b></td><td>The first 8 digits of the IMEI (the TAC) identify the phone model, looked up in the device catalog.</td></tr>
+          <tr><td><b>Network actually used</b></td><td>Where the phone was seen: in the 4G core means it uses LTE; only in 2G/3G signalling means an older-network device.</td></tr>
+          <tr><td><b>SIM swap</b></td><td>The same number appears on a new SIM and the old SIM goes quiet, or the operator's provisioning feed reports the replacement.</td></tr>
+          <tr><td><b>Number recycling</b></td><td>A number appears on a new SIM after the old SIM was silent for 90 days or more: probably a new owner.</td></tr>
+          <tr><td><b>SIM box</b></td><td>One device uses five or more different SIMs in a day.</td></tr>
+          <tr><td><b>Cloned IMEI</b></td><td>The same IMEI is active on different SIMs at the same time.</td></tr>
+          <tr><td><b>SIM hopping</b></td><td>One SIM moves through three or more phones in a day.</td></tr>
+          <tr><td><b>Stolen IoT SIM</b></td><td>A SIM from the IoT range shows up in a smartphone model.</td></tr>
+          <tr><td><b>EIR enforcement</b> (optional)</td><td>When the network asks whether a phone may attach, DeviceLens answers from its blocklist.</td></tr>
+          <tr><td><b>Campaigns</b></td><td>Pick subscribers by device facts (for example 5G phones never seen on 5G) and send SMS through the SMSC.</td></tr>
+        </tbody></table></div>
+      <h3 style="margin-top:30px">The protocol names, in plain words</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Name</th><th>What it is</th><th>Used by DeviceLens</th></tr></thead>
+        <tbody>
+          <tr><td><b>MAP</b> (SS7)</td><td>The signalling language of 2G/3G networks: attaches, SMS routing, IMEI checks</td><td>yes</td></tr>
+          <tr><td><b>Diameter</b></td><td>The signalling language of 4G networks</td><td>yes</td></tr>
+          <tr><td><b>S6a · S13</b></td><td>4G conversations where a phone attaches (S6a) and has its IMEI checked (S13)</td><td>yes</td></tr>
+          <tr><td><b>Gx · Gy</b></td><td>Data-session conversations for policy (Gx) and charging (Gy); both carry the phone's IMEI. Gy is what the OCS receives</td><td>yes</td></tr>
+          <tr><td><b>5G SBI · IMS SIP</b></td><td>5G core and voice-over-LTE signalling</td><td>v2</td></tr>
+          <tr><td><b>GTP</b></td><td>The tunnel that carries users' internet traffic</td><td>no: Gx/Gy give the same IMEI at a fraction of the volume</td></tr>
+          <tr><td><b>CAMARA</b></td><td>An industry standard that defines how network APIs (SIM Swap, Device Identifier and others) look to banks and apps</td><td>through connectors</td></tr>
+        </tbody></table></div>
+    </section>
+
+    <section id="features" data-t="Features">
+      <header><div class="eyebrow">What it does</div><h2>Six product areas on one detection core</h2></header>
+      <div class="grid g3" id="featureGrid"></div>
+    </section>
+
+    <section id="coverage" data-t="Where devices are seen">
+      <header><div class="eyebrow">Detection coverage</div><h2>Every place the network asks for the IMEI</h2>
+      <p class="muted">Classic SIM-applet and MAP-only DMCs miss data-only LTE and 5G devices such as home routers, MiFi and IoT modules, because those never touch the 2G/3G circuit core. DeviceLens collects from every generation.</p></header>
+      <div class="tbl"><table>
+        <thead><tr><th>Generation</th><th>Where the IMEI appears</th><th>Interface</th><th>Release</th></tr></thead>
+        <tbody>
+          <tr><td><b>2G/3G voice</b></td><td>MSC/VLR to EIR CheckIMEI; UpdateLocation with ADD-Info IMEISV (where the VLR sends it); MSC records</td><td>MAP (SS7)</td><td>v1</td></tr>
+          <tr><td><b>2G/3G data</b></td><td>SGSN to EIR CheckIMEI; UpdateGprsLocation with ADD-Info</td><td>MAP (SS7)</td><td>v1</td></tr>
+          <tr><td><b>4G, incl. data-only routers</b></td><td>MME to EIR equipment check; MME to HSS UpdateLocation with Terminal-Information</td><td>Diameter S13, S6a</td><td>v1</td></tr>
+          <tr><td><b>4G/5G data sessions</b></td><td>PGW/SMF to OCS and PCRF: User-Equipment-Info (IMEISV), Subscription-Id</td><td>Diameter Gy/Gx · OCS feed</td><td>v1</td></tr>
+          <tr><td><b>SIM and number events</b></td><td>SIM replaced, number assigned, ported or recycled</td><td>Provisioning feeds (HLR/HSS, BSS, SIM inventory)</td><td>v1</td></tr>
+          <tr><td><b>5G standalone</b></td><td>AMF to 5G-EIR (PEI); AMF to UDM registration (PEI); SMF to CHF (N40)</td><td>5G SBI (HTTP/2)</td><td>v2</td></tr>
+          <tr><td><b>VoLTE / VoNR</b></td><td>IMS REGISTER <code>+sip.instance</code> with <code>urn:gsma:imei</code>, set by the phone</td><td>SIP</td><td>v2</td></tr>
+          <tr><td><b>Any SIM with an applet</b></td><td>Handset IMEI reported by the SIM at power-on</td><td>SMS / OTA</td><td>later</td></tr>
+        </tbody></table></div>
+      <figure data-dg="coverage">
+        <div class="figbar"><span class="ttl">Sources, copies and collectors</span><div class="views" role="group" aria-label="Edition"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>An edition is only a collector configuration on the same core. Switch editions to see which sources each one uses.</figcaption>
+      </figure>
+    </section>
+
+    <section id="identity" data-t="Identity & context">
+      <header><div class="eyebrow">Identity resolution</div><h2>Finding the MSISDN when the layer does not carry it</h2>
+      <p class="muted">CheckIMEI, S13, UpdateLocation and S6a ULR carry the IMSI and IMEI but not the phone number. The Identity Service keeps an IMSI ↔ MSISDN binding for each subscriber, with its source, confidence and last confirmation, learned in order of preference.</p></header>
+      <figure data-dg="identity">
+        <div class="figbar"><span class="ttl">Binding sources, in order of preference</span><div class="views" role="group" aria-label="Source"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>A newer authoritative binding replaces an older one and is itself a signal (MSISDN change, SIM swap or recycling). Conflicting sources raise a data-quality alert instead of flapping.</figcaption>
+      </figure>
+      <h3 style="margin-top:34px">What happens to an observation with no number</h3>
+      <figure data-dg="resolve">
+        <div class="figbar"><span class="ttl">Resolution pipeline</span><div class="views" role="group" aria-label="Step"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>Detection never waits for the number. Only number-facing features (SIM swap by number, campaigns, connector lookups) need a confirmed binding.</figcaption>
+      </figure>
+      <div class="grid g2" style="margin-top:16px">
+        <div class="card"><div class="k">Time-bound bindings</div><p>Every IMSI ↔ MSISDN binding has a valid-from and valid-to. An event resolves to the number that was bound <b>at the event's time</b>, so recycled numbers never mix owners. Multi-IMSI SIMs, eSIM companions and number-less IoT SIMs are valid states, not errors.</p></div>
+        <div class="card"><div class="k">Never guessed</div><p>Only the subscriber database's own answers and operator records create bindings. Pattern-based links appear to analysts as candidates and are never used for APIs, campaigns or fraud cases.</p></div>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>Binding state</th><th>Meaning</th><th>Usable by</th></tr></thead>
+        <tbody>
+          <tr><td><b>CONFIRMED</b></td><td>Authoritative evidence within the freshness window (default 30 days, configurable per tenant and per use)</td><td>everything</td></tr>
+          <tr><td><b>STALE</b></td><td>Last evidence older than the window</td><td>console and analytics; lookups answer with a staleness flag</td></tr>
+          <tr><td><b>CONFLICT</b></td><td>Two authoritative sources disagree for the same time</td><td>nothing automated; data-quality alert</td></tr>
+          <tr><td><b>PENDING</b></td><td>No binding yet; resolution in progress</td><td>detection on IMSI and IMEI</td></tr>
+          <tr><td><b>NO_MSISDN</b></td><td>Provisioning says the SIM has no number (data-only, IoT)</td><td>detection, analytics, and webhook campaigns keyed by IMSI or ICCID</td></tr>
+          <tr><td><b>UNKNOWN</b></td><td>No source can answer (for example inbound roamers)</td><td>detection on IMSI and IMEI</td></tr>
+        </tbody></table></div>
+      <h3 style="margin-top:28px">Minimum identity contract per deployment</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Tier</th><th>Operator provides</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td><b>Required, one of</b></td><td>Provisioning sync (HLR/HSS or SIM-inventory export plus change feed or daily delta), or mirroring of <b>both directions</b> of UpdateLocation/InsertSubscriberData and S6a ULR/ULA</td><td>almost every home subscriber resolved</td></tr>
+          <tr><td><b>Recommended</b></td><td>SRI-SM, MO-SMS and CAMEL copies; Gx/Gy or the OCS feed</td><td>near real time for active subscribers</td></tr>
+          <tr><td><b>Optional</b></td><td>Authorisation for SLh, SRI-for-LCS or Sh lookups by IMSI (rate-capped, off by default)</td><td>gaps closed in seconds</td></tr>
+          <tr><td><b>Batch</b></td><td>Call and data records</td><td>daily full triplets for back-fill and audit</td></tr>
+        </tbody></table></div>
+      <p class="muted" style="font-size:13.5px">MVNOs provision their own SIMs, so their SIM inventory plus the OCS Gy feed resolves the whole base without access to the host network's HLR. The Control Center shows each deployment's identity readiness: active sources, resolution rate, pending backlog and conflicts.</p>
+      <h3 style="margin-top:34px">Everything else each layer tells us</h3>
+      <p class="muted">Every observation carries the triplet plus a typed context block. Nothing useful is thrown away; every field is optional.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Layer</th><th>Extra context captured</th></tr></thead>
+        <tbody>
+          <tr><td><b>MAP mobility</b><br><span class="mono">UL · UGL · CheckIMEI · ISD · Purge</span></td><td>Serving VLR / MSC / SGSN (region, home or roaming), IMEISV software version, VLR/SGSN capability (CAMEL phases, EPS info, used RAT), subscriber status and barring, purge (device off)</td></tr>
+          <tr><td><b>MAP SMS, call, USSD</b><br><span class="mono">SRI-SM · FSM · SRI · CAP IDP · USSD</span></td><td>Serving MSC, SMSC address, activity timestamps (activity level), location number and cell from CAP, USSD codes dialled</td></tr>
+          <tr><td><b>Diameter S6a / S13</b></td><td>Visited-PLMN-Id, MME/SGSN identity and realm, RAT-Type, SRVCC capability, initial attach vs update, IMEI and software version, subscribed APNs and AMBR (plan class), equipment status</td></tr>
+          <tr><td><b>Diameter Gx / Gy, OCS feed</b></td><td><b>UE IP address</b>, APN, <b>user location</b> (CGI / SAI / TAI / ECGI), SGSN/SGW/PGW addresses, serving MCC-MNC, RAT-Type, time zone, charging characteristics, QoS class, rating group, used volume</td></tr>
+          <tr><td><b>5G SBI (v2)</b></td><td>AMF / SMF identity, PEI, NCGI / TAI, DNN, slice (S-NSSAI), PDU session IP, access type</td></tr>
+          <tr><td><b>IMS SIP (v2)</b></td><td>IMEI in <code>+sip.instance</code>, User-Agent (device and firmware), access network info (cell or Wi-Fi), VoLTE / VoNR / VoWiFi in use</td></tr>
+          <tr><td><b>Records and probes</b></td><td>Cell, duration, bytes, call and SMS counts, termination causes</td></tr>
+        </tbody></table></div>
+      <div class="callout"><b>Privacy by default.</b> IMSI, IMEI, MSISDN, location and IP are personal data. Analytics tables hold keyed tokens, not clear identifiers. Revealing an identifier needs the right role and is always audited, location is kept at cell or region level, and retention is set per table.</div>
+    </section>
+
+    <section id="detection" data-t="Detection">
+      <header><div class="eyebrow">Detection engine</div><h2>From one observation to an event</h2>
+      <p class="muted">The device key is the 14-digit IMEI body. Each subscriber has a learned baseline of the devices it normally uses, including dual-SIM pairs, so a second SIM or a second phone is not mistaken for fraud. Rules run on event time with a lateness window, and event ids are deterministic so replays never duplicate cases.</p></header>
+      <figure data-dg="detect">
+        <div class="figbar"><span class="ttl">A device change, step by step</span><div class="views" role="group" aria-label="Step"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>Most observations end at the baseline check: same device, so only last-seen is refreshed. Edge de-duplication in the collectors removes most repeats before they reach the engine.</figcaption>
+      </figure>
+      <h3 style="margin-top:30px">Detection rules</h3>
+      <div class="filters views" id="sevFilter" role="group" aria-label="Filter by severity"></div>
+      <div class="tbl"><table id="rules"><thead><tr><th>Event</th><th>Trigger (default thresholds, editable)</th><th>Severity</th></tr></thead><tbody></tbody></table></div>
+      <p class="muted" style="font-size:13.5px">Events at or above the case severity (default HIGH) open a fraud case. New rules can run in shadow over recent raw observations before they go live.</p>
+      <h3 style="margin-top:30px">Every rule is configurable</h3>
+      <p class="muted">Thresholds such as "5 SIMs per device in 24 hours" are defaults, not code. Each rule has parameters, a scope, exceptions, a mode and actions, inherited from global to tenant to scope.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Setting</th><th>What it controls</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td><b>Parameters</b></td><td>Thresholds and windows of each template</td><td>SIM box: 5 distinct SIMs within 24 h, at least 3 calls or SMS per SIM</td></tr>
+          <tr><td><b>Scope</b></td><td>Tenant, IMSI or MSISDN ranges, TACs, device type, OS, region or cell, home or roaming, RAT</td><td>stricter SIM-box threshold for one region</td></tr>
+          <tr><td><b>Exceptions</b></td><td>Allowlists with expiry: test SIMs, corporate multi-SIM, dual-SIM or MiFi TACs, lab IMEIs</td><td>exclude a dual-SIM model from IMEI_SHARED</td></tr>
+          <tr><td><b>Mode</b></td><td>Off · shadow · alert · case · enforce</td><td>start new rules in shadow</td></tr>
+          <tr><td><b>Actions</b></td><td>Event, case, notify (email, SMS, webhook, SIEM), grey or black list with expiry, trigger campaign</td><td>webhook to SOC and grey-list for 48 h</td></tr>
+          <tr><td><b>Suppression</b></td><td>Cooldown per subject, alert caps, de-dup key</td><td>one alert per IMEI per day</td></tr>
+          <tr><td><b>Schedule</b></td><td>Active hours and maintenance windows</td><td>off during planned maintenance</td></tr>
+          <tr><td><b>Custom rules</b></td><td>No-code builder over subjects, facts and windowed counts, stored as a safe CEL expression</td><td>3 or more IoT SIMs in one smartphone within 6 h</td></tr>
+        </tbody></table></div>
+      <figure data-dg="rulelife">
+        <div class="figbar"><span class="ttl">Rule lifecycle</span><div class="views" role="group" aria-label="Stage"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>Every change is a new version with author, reason and approval. Detection Engines pick up a new version without restart.</figcaption>
+      </figure>
+    </section>
+
+    <section id="eir" data-t="EIR Gateway">
+      <header><div class="eyebrow">Enforcement</div><h2>Three EIR roles, chosen per site</h2>
+      <p class="muted">The EIR Gateway sits in the live attach path, so it is its own hardened service. Every deployment starts in shadow mode and compares its answers with the incumbent EIR before it may block.</p></header>
+      <figure data-dg="eir">
+        <div class="figbar"><span class="ttl">Observer · pre-filter · full EIR</span><div class="views" role="group" aria-label="Role"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>What changes between roles is who answers the MSC and MME. In every role DeviceLens still records the observation.</figcaption>
+      </figure>
+      <div class="grid g3" style="margin-top:16px">
+        <div class="card"><div class="k">Always answers</div><p>Silence is not fail-open on every MSC. On any internal error or stale policy the gateway answers <b>white</b>, never nothing.</p></div>
+        <div class="card"><div class="k">No remote calls</div><p>Answers come from an in-memory blocklist fed by a compacted Kafka policy topic. A p99 latency target triggers automatic bypass.</p></div>
+        <div class="card"><div class="k">Lists and licence</div><p>Own black and grey lists, national CEIR and GSMA blacklist imports. Blocking is a separately licensed feature, and every non-white answer is audited.</p></div>
+      </div>
+    </section>
+
+    <section id="campaigns" data-t="Campaigns">
+      <header><div class="eyebrow">Campaign engine</div><h2>Campaigns that target devices, not just numbers</h2>
+      <p class="muted">Send "5G is on for you" only to 5G-capable phones that have never used 5G. Send an Android-only message. Welcome a subscriber the day they switch to a new model. Every send passes the same consent and throttle gates.</p></header>
+      <figure data-dg="campaign">
+        <div class="figbar"><span class="ttl">One-off and triggered sends</span><div class="views" role="group" aria-label="Path"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>Audience analysis shows reach after consent, opt-outs, DND and frequency caps, and shows OTA-capable reach separately: iOS ignores OMA CP and many Android phones need a PIN-authenticated push.</figcaption>
+      </figure>
+      <div class="tbl"><table>
+        <thead><tr><th>Example segment</th><th>Built from</th><th>Typical use</th></tr></thead>
+        <tbody>
+          <tr><td><b>5G-capable, never on 5G</b></td><td>catalog capability + observed RAT</td><td>5G activation offer, network settings push</td></tr>
+          <tr><td><b>Android only</b></td><td>catalog OS (GSMA data; Apple → iOS meanwhile)</td><td>app download, Android-specific instructions</td></tr>
+          <tr><td><b>New device in the last 7 days</b></td><td>DEVICE_CHANGE events</td><td>welcome bundle, settings, device insurance</td></tr>
+          <tr><td><b>2G/3G-only devices</b></td><td>catalog + observed RAT</td><td>sunset migration, handset upgrade offers</td></tr>
+          <tr><td><b>Data SIM in a router</b></td><td>device type + usage profile</td><td>home broadband plan</td></tr>
+        </tbody></table></div>
+      <p class="muted" style="font-size:13.5px">Channels: SMS through the operator SMSC, OTA device settings (APN and MMS by WAP push), USSD push (needs network-initiated USSD in our MAP gateway), webhook to CRM. Later: device-specific bundles provisioned in the OCS.</p>
+    </section>
+
+    <section id="insights" data-t="Insights">
+      <header><div class="eyebrow">Market and network analysis</div><h2>Questions a two-million-subscriber base can answer</h2></header>
+      <div class="grid g3" id="insightGrid"></div>
+      <div class="callout"><b>Catalog says vs seen using.</b> Until the GSMA TAC database is licensed, the catalog comes from the Osmocom TAC database (CC-BY-SA, about 22,500 TACs, brand and model only). Capabilities stay <i>unknown</i> rather than guessed, and observed RAT fills the gap: seen on S6a means LTE in use, seen at the AMF means 5G SA, an IMS registration means VoLTE.</div>
+    </section>
+
+    <section id="apis" data-t="Connectors">
+      <header><div class="eyebrow">Connectors</div><h2>Sharing detections with other systems</h2>
+      <p class="muted">Connectors are optional outputs. The Device Data API serves lookups to any authorised system; webhooks and exports push events to CRM, BI and SIEM tools. A network API platform (NAP) is one connector: through it, DeviceLens results can be offered to banks and apps as CAMARA APIs.</p></header>
+      <figure data-dg="nap">
+        <div class="figbar"><span class="ttl">Example connector: a CAMARA network API platform (NAP)</span><div class="views" role="group" aria-label="Product"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>A bank asks NAP whether a SIM was swapped; NAP asks DeviceLens through the Device Data API. SIM Swap connects through NAP configuration; Device Swap, Number Recycling and Device Identifier are added as NAP products over time.</figcaption>
+      </figure>
+      <div class="tbl"><table>
+        <thead><tr><th>CAMARA API</th><th>NAP today</th><th>With the DeviceLens connector</th></tr></thead>
+        <tbody>
+          <tr><td><b>SIM Swap</b></td><td>From each operator's BSS via an operator connector</td><td>DeviceLens registered as one more answer source. Works where operators have no usable billing-system API. Each answer says whether it came from the operator's records or from signalling, and says <i>unknown</i> for numbers never seen.</td></tr>
+          <tr><td><b>Device Swap</b></td><td>Not offered</td><td>Answered from DeviceLens device-change history</td></tr>
+          <tr><td><b>Number Recycling</b></td><td>Not offered</td><td>Answered from DeviceLens provisioning or silence-gap evidence</td></tr>
+          <tr><td><b>Device Identifier</b></td><td>Not offered</td><td>Answered from the DeviceLens catalog: brand, model, device type; full IMEI only where permitted</td></tr>
+        </tbody></table></div>
+    </section>
+
+    <section id="architecture" data-t="Architecture">
+      <header><div class="eyebrow">Services</div><h2>Seven services with clear jobs</h2>
+      <p class="muted">Separate processes only where scaling, failure isolation or placement differ. Services talk through Kafka; REST is used only at the operator front door and for NAP lookups.</p></header>
+      <figure data-dg="arch">
+        <div class="figbar"><span class="ttl">Service map</span><div class="views" role="group" aria-label="Stage"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>The detection path (left to centre) is plain Java without Spring; the product services (right) are Spring Boot and read the stores.</figcaption>
+      </figure>
+      <div class="tbl"><table>
+        <thead><tr><th>Service</th><th>Image</th><th>Job</th><th>Why separate</th></tr></thead>
+        <tbody id="svcRows"></tbody></table></div>
+    </section>
+
+    <section id="data" data-t="Data & storage">
+      <header><div class="eyebrow">Data</div><h2>Topics, stores and efficiency</h2></header>
+      <div class="grid g2">
+        <div class="card"><div class="k">Kafka topics · Protobuf</div>
+          <ul>
+            <li><code>dmc.obs.raw</code> observations, keyed by IMSI</li>
+            <li><code>dmc.events</code> detection events</li>
+            <li><code>dmc.changes</code> triplet change history</li>
+            <li><code>dmc.state</code> current state (compacted)</li>
+            <li><code>dmc.identity</code> IMSI ↔ MSISDN (compacted)</li>
+            <li><code>dmc.eir.policy</code> blocklist for EIR (compacted)</li>
+            <li><code>dmc.collector.stats</code> per collector, link and node</li>
+          </ul></div>
+        <div class="card"><div class="k">Stores</div>
+          <ul>
+            <li><b>Postgres</b>: hot state for lookups, APIs and targeting, plus config. ScyllaDB at tens of millions of subscribers.</li>
+            <li><b>ClickHouse</b>: every change and event with source attribution, collector stats, daily snapshots. Feeds insights and fraud analysis. Reads Kafka directly.</li>
+            <li><b>Cold tier (later)</b>: ClickHouse TTL to S3 or MinIO.</li>
+          </ul></div>
+      </div>
+      <h3 style="margin-top:28px">Efficiency by design</h3>
+      <div class="grid g3">
+        <div class="card"><div class="k">Edge</div><p>Collectors drop repeated identical triplets in a bounded LRU and send a periodic per-key heartbeat so last-seen and windows stay right.</p></div>
+        <div class="card"><div class="k">Wire</div><p>Protobuf with lz4 and producer batching: roughly five times smaller than JSON on every topic.</p></div>
+        <div class="card"><div class="k">Hot path</div><p>Collector and detector run without Spring on small heaps; Kafka Streams keeps state in RocksDB on disk with a bounded shared cache.</p></div>
+        <div class="card"><div class="k">Writes</div><p>Postgres receives state changes plus a coarse heartbeat, not signalling volume.</p></div>
+        <div class="card"><div class="k">Bottlenecks</div><p>At MNO scale the limits are the TCAP correlator (sharded by dialog id), re-keying and RocksDB compaction, not Kafka.</p></div>
+        <div class="card"><div class="k">Measured</div><p>A load generator drives every stage; throughput and memory per service are recorded before release.</p></div>
+      </div>
+    </section>
+
+    <section id="deployment" data-t="Deployment & scale">
+      <header><div class="eyebrow">Deployment and scale</div><h2>VM-first, sized for 30 million active subscribers a day</h2>
+      <p class="muted">SS7 over SCTP needs kernel SCTP, multi-homing, fixed IPs and fixed point codes, which most Kubernetes networks handle badly. The SS7 edge therefore always runs on VMs. Every other tier runs on VMs by default and on Kubernetes where the operator already has it, from the same release images (Ansible with Podman/systemd, or Helm).</p></header>
+      <div class="tbl"><table>
+        <thead><tr><th>Tier</th><th>Services</th><th>Where</th><th>State</th><th>High availability</th></tr></thead>
+        <tbody>
+          <tr><td><b>SS7 edge</b></td><td>Signal Collector (MAP), EIR Gateway (MAP)</td><td><b>VMs only</b>: kernel SCTP, two NICs, static IPs, own point code</td><td>none persistent</td><td>active-active ASPs in an M3UA load-share AS; STP load-sharing</td></tr>
+          <tr><td><b>Diameter edge</b></td><td>Signal Collector (Diameter), EIR Gateway (S13)</td><td>VMs; Kubernetes possible over TCP behind the DRA</td><td>none persistent</td><td>DRA cluster distributes and fails over</td></tr>
+          <tr><td><b>Feeds edge</b></td><td>OCS feed, files, provisioning, probes</td><td>VM or Kubernetes</td><td>none</td><td>any instance takes any feed</td></tr>
+          <tr><td><b>Backbone</b></td><td>Kafka</td><td>VMs (or Strimzi)</td><td>yes</td><td>3+ brokers, replication factor 3</td></tr>
+          <tr><td><b>Detection</b></td><td>Detection Engine</td><td>VMs with NVMe (or StatefulSet)</td><td>RocksDB, rebuilt from changelogs</td><td>standby replicas, static membership</td></tr>
+          <tr><td><b>Identity</b></td><td>Identity Service + Postgres</td><td>VMs (or CloudNativePG)</td><td>Postgres</td><td>primary + synchronous replica</td></tr>
+          <tr><td><b>Analytics</b></td><td>ClickHouse</td><td>VMs with NVMe (or Altinity)</td><td>yes</td><td>replicated tables, 3 nodes</td></tr>
+          <tr><td><b>Product</b></td><td>Device Intelligence, Campaign Engine, Control Center</td><td>VMs behind a load balancer, or Deployments</td><td>none</td><td>2+ instances each</td></tr>
+        </tbody></table></div>
+      <h3 style="margin-top:28px">The 30 million funnel (estimates the load tests must confirm)</h3>
+      <div class="grid g3">
+        <div class="card"><div class="k">Decoded at the edge</div><h3>~4.4 billion / day</h3><p>About 145 relevant messages per subscriber per day across MAP, Diameter and Gy: ~50,000 per second on average, ~125,000 at peak.</p></div>
+        <div class="card"><div class="k">After edge de-dup</div><h3>~200 million / day</h3><p>Only changes, identity bindings and a 6-hour heartbeat per subscriber leave the edge: ~2,500 per second on average, about 95 % less.</p></div>
+        <div class="card"><div class="k">Detection events</div><h3>~0.5–1 million / day</h3><p>Device, SIM and number changes and fraud signals: what campaigns and fraud teams act on.</p></div>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>Tier</th><th>Starting size</th><th>Basis</th></tr></thead>
+        <tbody>
+          <tr><td><b>SS7 collectors</b></td><td>2 VMs per STP pair (4+), 16 vCPU, 16 GB</td><td>~60 k MAP msg/s at peak; ~20–25 k decoded per 8 cores</td></tr>
+          <tr><td><b>Diameter collectors</b></td><td>2–4 VMs, 8 vCPU, 16 GB</td><td>~65 k Diameter msg/s at peak, Gy included</td></tr>
+          <tr><td><b>EIR Gateways</b></td><td>2 VMs per site, 4 vCPU, 8 GB</td><td>answers from memory, p99 under 10 ms</td></tr>
+          <tr><td><b>Kafka</b></td><td>3–5 brokers, 8 vCPU, 32 GB, 2 TB NVMe</td><td>post-dedup traffic is about 2 MB/s</td></tr>
+          <tr><td><b>Detection Engine</b></td><td>6 VMs, 48 partitions, 8 vCPU, 32 GB, NVMe</td><td>~40 GB of state for ~60 M IMSIs, on disk, not heap</td></tr>
+          <tr><td><b>Identity + Postgres</b></td><td>2 app VMs; DB 16 vCPU, 64 GB, 1 TB NVMe, with replica</td><td>~60 M bindings</td></tr>
+          <tr><td><b>ClickHouse</b></td><td>3 nodes, 16 vCPU, 64 GB, 4 TB NVMe</td><td>daily device snapshot ~2 GB compressed</td></tr>
+        </tbody></table></div>
+      <h3 style="margin-top:28px">Bottlenecks designed out</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Bottleneck</th><th>Design answer</th></tr></thead>
+        <tbody>
+          <tr><td><b>Decode CPU at the edge</b></td><td>Scale collector VMs per link set; decode-only path for mirrored traffic</td></tr>
+          <tr><td><b>Matching both halves of a MAP dialog</b></td><td>STP mirrors both directions of a link to the same collector; otherwise route by dialog id to one correlator</td></tr>
+          <tr><td><b>Kafka volume</b></td><td>Edge de-dup removes about 95 %; the raw replay topic is optional and short-retained</td></tr>
+          <tr><td><b>Re-keying by IMEI and number</b></td><td>Only changes and new SIM-device pairs are re-keyed, tens per second rather than thousands</td></tr>
+          <tr><td><b>State rebuild</b></td><td>Standby replicas take over in seconds; changelog restore only for lost disks</td></tr>
+          <tr><td><b>Database writes</b></td><td>Postgres takes changes only (1–2 k/s batched); segment scans run in ClickHouse</td></tr>
+          <tr><td><b>Campaign blasts</b></td><td>Per-tenant rate caps with SMSC backpressure</td></tr>
+          <tr><td><b>EIR latency</b></td><td>Answers from memory, auto-bypass on budget breach, fail open</td></tr>
+        </tbody></table></div>
+      <figure data-dg="sites">
+        <div class="figbar"><span class="ttl">Multi-site operator</span><div class="views" role="group" aria-label="View"></div></div>
+        <div class="canvas"></div><div class="stepnote" aria-live="polite"></div>
+        <figcaption>SS7 and Diameter edge VMs run next to the STP and DRA in every site, with a local Kafka so a WAN cut loses nothing; detection, identity and analytics run centrally.</figcaption>
+      </figure>
+    </section>
+
+    <section id="config" data-t="Configuration">
+      <header><div class="eyebrow">Configuration</div><h2>Every operator difference is a setting, not code</h2>
+      <p class="muted">One settings model serves startup files, environment variables, Helm values and the console. Each setting has a plain label, one line of help, a default, a scope (global, tenant, or a narrower override) and a badge saying whether it applies live or needs a restart. Sections can be exported and imported as YAML for GitOps.</p></header>
+      <div class="cfg" id="cfgDemo" aria-label="Example of the Configure area"></div>
+      <p class="muted" style="font-size:13px">Example of the Configure area; values shown are the proposed defaults.</p>
+      <h3 style="margin-top:26px">Wizards for multi-step jobs</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Wizard</th><th>Steps</th></tr></thead>
+        <tbody>
+          <tr><td><b>First-run setup</b></td><td>Organisation and first tenant → edition → first data source → identity minimum → privacy defaults → admin users → summary</td></tr>
+          <tr><td><b>Add data source</b></td><td>Type → connection → identity contribution → live test with sample observations → enable</td></tr>
+          <tr><td><b>Connect identity source</b></td><td>Pick source → map columns to ICCID, IMSI, MSISDN → preview initial load → schedule deltas</td></tr>
+          <tr><td><b>New detection rule</b></td><td>Template or builder → parameters → scope and exceptions → backtest → shadow → go live</td></tr>
+          <tr><td><b>EIR role change</b></td><td>Site → role → lists → shadow comparison → approval → activate</td></tr>
+          <tr><td><b>New campaign</b></td><td>Segment → audience analysis → channel and message → consent and caps → approval → schedule</td></tr>
+          <tr><td><b>Add connector</b></td><td>Type → credentials and scopes → test call → enable</td></tr>
+        </tbody></table></div>
+    </section>
+
+    <section id="ai" data-t="AI roadmap">
+      <header><div class="eyebrow">After v1</div><h2>An AI layer on top of the detection history</h2>
+      <p class="muted">The detection history, with source and context on every event, is the training ground. These features come after the core platform is in production.</p></header>
+      <div class="grid g3">
+        <div class="card"><div class="k">Protection</div><h3>Fraud risk score</h3><p>One score per SIM and per device from swap, hopping, location and usage patterns, instead of single rules.</p></div>
+        <div class="card"><div class="k">Protection</div><h3>Anomaly alerts</h3><p>Learned normal behaviour per region, collector and device type; alerts when patterns shift.</p></div>
+        <div class="card"><div class="k">Recommendation</div><h3>Next best offer</h3><p>Suggests the bundle or setting most likely to fit each device and usage profile.</p></div>
+        <div class="card"><div class="k">Prediction</div><h3>Upgrade and churn signals</h3><p>Who is likely to change phone, move to 5G or leave, from device age and behaviour.</p></div>
+        <div class="card"><div class="k">Assistant</div><h3>Ask in plain language</h3><p>"How many 5G phones in Addis never used 5G last month?" answered from the insight store.</p></div>
+        <div class="card"><div class="k">Optimisation</div><h3>Campaign tuning</h3><p>Best send time, message variant and audience size learned from delivery and response history.</p></div>
+      </div>
+    </section>
+
+    <section id="review" data-t="Review">
+      <header><div class="eyebrow">Independent architecture review</div><h2>What the review changed</h2>
+      <p class="muted">A separate reviewer read the design cold, before any code. Every finding is resolved in the design or planned into the build contracts.</p></header>
+      <div class="tbl"><table id="reviewTbl"><thead><tr><th>#</th><th>Finding</th><th>Severity</th><th>Resolution</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+      <div class="grid g2">
+        <div class="card"><div class="k">Built for every customer</div><p>All sources, all three EIR roles, both SIM-swap modes (provisioning feed or signalling with stated confidence), multi-tenancy and privacy settings are platform capabilities chosen per deployment.</p></div>
+        <div class="card"><div class="k">Connectors</div><p>Every connector is optional. DeviceLens works without NAP, NAG or any other external system; connectors only share what it already knows.</p></div>
+      </div>
+    </section>
+
+    <section id="plan" data-t="Build plan">
+      <header><div class="eyebrow">Build plan</div><h2>Ten phases, each with a test that proves it</h2></header>
+      <div class="phases" id="phases"></div>
+      <h3 style="margin-top:30px">Decisions</h3>
+      <div class="tbl"><table><thead><tr><th>#</th><th>Decision</th></tr></thead><tbody id="decisions"></tbody></table></div>
+      <h3 style="margin-top:30px">Risks</h3>
+      <div class="tbl"><table><thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+        <tbody>
+          <tr><td>Newer jSS7 / jDiameter builds do not build cleanly on the current JDK</td><td>P1 first; fall back to open-source jSS7 8.3 for the lab only if blocked</td></tr>
+          <tr><td>SCTP inside Kubernetes (CNI support, multi-homing)</td><td>hostNetwork or Multus for link pods; TCP transport in the lab</td></tr>
+          <tr><td>Real probe traffic differs from simulator traffic</td><td>anonymised captures from MNO and MVNO pilots plus chaos tests before rules freeze</td></tr>
+          <tr><td>OTA settings ignored by many modern phones</td><td>OTA-capable reach shown separately; targeted by OS and brand</td></tr>
+          <tr><td>No capability or OS data until the GSMA licence</td><td>honest unknown; observed capability fills the gap</td></tr>
+          <tr><td>16 GB lab host</td><td>lean profiles, stacks stopped after every test, load tests in short bursts</td></tr>
+        </tbody></table></div>
+    </section>
+
+    <footer><span>DeviceLens · open source</span><span>Source documents: docs/ (SPEC, ARCHITECTURE, REVIEW, PLAN)</span></footer>
+  </main>
+</div>
+
+<script>
+(function(){
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+function mk(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+
+/* hand-drawn primitives */
+function seg(r,x1,y1,x2,y2,j){const L=Math.hypot(x2-x1,y2-y1),o=Math.min(j,L*.015+.6);const j1=()=>(r()-.5)*o*2;
+  const mx=(x1+x2)/2+j1()*1.4,my=(y1+y2)/2+j1()*1.4;return "M"+(x1+j1()).toFixed(1)+" "+(y1+j1()).toFixed(1)+"Q"+mx.toFixed(1)+" "+my.toFixed(1)+" "+(x2+j1()).toFixed(1)+" "+(y2+j1()).toFixed(1)}
+function rectInk(r,x,y,w,h){let d="";for(let p=0;p<2;p++){d+=seg(r,x,y,x+w,y,2)+seg(r,x+w,y,x+w,y+h,2)+seg(r,x+w,y+h,x,y+h,2)+seg(r,x,y+h,x,y,2)}return d}
+function ellInk(r,cx,cy,rx,ry,half){let d="";for(let p=0;p<2;p++){const n=half?10:18,a0=half?0:0,a1=half?Math.PI:Math.PI*2;let pts=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;pts.push([cx+Math.cos(a)*(rx+(r()-.5)*1.6),cy+Math.sin(a)*(ry+(r()-.5)*1.2)])}
+  d+="M"+pts[0][0].toFixed(1)+" "+pts[0][1].toFixed(1);for(let i=1;i<pts.length;i++)d+="L"+pts[i][0].toFixed(1)+" "+pts[i][1].toFixed(1)}return d}
+
+function anchor(n,tx,ty){const cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy;if(!dx&&!dy)return[cx,cy];
+  const t=Math.min((n.w/2+4)/Math.abs(dx||1e-9),(n.h/2+4)/Math.abs(dy||1e-9));return[cx+dx*t,cy+dy*t]}
+
+function draw(svg,spec){
+  svg.innerHTML="";svg.classList.add("dg");svg.setAttribute("viewBox","0 0 "+spec.w+" "+spec.h);
+  const r=rng(hash(spec.id||"x")),byId={},layerG=mk("g",{},svg),layerE=mk("g",{},svg),layerN=mk("g",{},svg);
+  spec.nodes.forEach(n=>{byId[n.id]=n;const parent=n.kind==="grp"?layerG:layerN;
+    const g=mk("g",{"class":"node "+(n.kind||"box")+(n.hl?" hl":""),"data-id":n.id},parent);
+    if(n.kind==="store"){const ry=9;mk("path",{"class":"n-fill",d:"M"+n.x+" "+(n.y+ry)+"V"+(n.y+n.h-ry)+"A"+n.w/2+" "+ry+" 0 0 0 "+(n.x+n.w)+" "+(n.y+n.h-ry)+"V"+(n.y+ry)+"A"+n.w/2+" "+ry+" 0 0 0 "+n.x+" "+(n.y+ry)+"Z"},g);
+      mk("path",{"class":"n-ink",d:ellInk(r,n.x+n.w/2,n.y+ry,n.w/2,ry)+ellInk(r,n.x+n.w/2,n.y+n.h-ry,n.w/2,ry,true)+seg(r,n.x,n.y+ry,n.x,n.y+n.h-ry,1.5)+seg(r,n.x+n.w,n.y+ry,n.x+n.w,n.y+n.h-ry,1.5)},g)}
+    else{mk("rect",{"class":"n-fill",x:n.x,y:n.y,width:n.w,height:n.h,rx:6},g);mk("path",{"class":"n-ink",d:rectInk(r,n.x,n.y,n.w,n.h)},g)}
+    const lines=String(n.label).split("\n");
+    if(n.kind==="grp"){mk("text",{"class":"t1",x:n.x+12,y:n.y+20},g).textContent=lines[0];return}
+    const sub=n.sub?String(n.sub).split("\n"):[];const total=lines.length*16+sub.length*14;let y=n.y+n.h/2-total/2+12+(n.kind==="store"?4:0);
+    lines.forEach(l=>{mk("text",{"class":"t1",x:n.x+n.w/2,y:y,"text-anchor":"middle"},g).textContent=l;y+=16});
+    sub.forEach(l=>{mk("text",{"class":"t2",x:n.x+n.w/2,y:y,"text-anchor":"middle"},g).textContent=l;y+=14});
+  });
+  (spec.edges||[]).forEach(e=>{const a=byId[e.from],b=byId[e.to];if(!a||!b)return;
+    const g=mk("g",{"class":"edge"+(e.dash?" e-dash":""),"data-from":e.from,"data-to":e.to},layerE);
+    const via=e.via||[];const first=via[0]||[b.x+b.w/2,b.y+b.h/2],last=via.length?via[via.length-1]:[a.x+a.w/2,a.y+a.h/2];
+    const p0=anchor(a,first[0],first[1]),p1=anchor(b,last[0],last[1]);const pts=[p0].concat(via,[p1]);
+    let d="";for(let i=0;i<pts.length-1;i++)d+=seg(r,pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],1.6);
+    mk("path",{"class":"e-ink",d:d},g);
+    const pa=pts[pts.length-2],pb=pts[pts.length-1],ang=Math.atan2(pb[1]-pa[1],pb[0]-pa[0]),s=8;
+    mk("polygon",{"class":"e-head",points:[pb,[pb[0]-s*Math.cos(ang-.42),pb[1]-s*Math.sin(ang-.42)],[pb[0]-s*Math.cos(ang+.42),pb[1]-s*Math.sin(ang+.42)]].map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")},g);
+    if(e.both){const pc=pts[1],an2=Math.atan2(p0[1]-pc[1],p0[0]-pc[0]);mk("polygon",{"class":"e-head",points:[p0,[p0[0]-s*Math.cos(an2-.42),p0[1]-s*Math.sin(an2-.42)],[p0[0]-s*Math.cos(an2+.42),p0[1]-s*Math.sin(an2+.42)]].map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")},g)}
+    if(e.label){const k=e.at!=null?e.at:Math.floor((pts.length-1)/2);const q0=pts[k],q1=pts[k+1];const t=e.t!=null?e.t:.5;
+      const lx=q0[0]+(q1[0]-q0[0])*t+(e.dx||0),ly=q0[1]+(q1[1]-q0[1])*t+(e.dy||0);const wd=e.label.length*6.3+10;
+      mk("rect",{"class":"e-lbg",x:lx-wd/2,y:ly-9,width:wd,height:16,rx:3},g);mk("text",{"class":"e-lbl",x:lx,y:ly+3,"text-anchor":"middle"},g).textContent=e.label}
+  });
+  return byId;
+}
+
+function focus(svg,on){const set=on?new Set(on):null;
+  svg.querySelectorAll("g.node").forEach(g=>{if(g.classList.contains("grp"))return;g.classList.toggle("dim",!!set&&!set.has(g.dataset.id))});
+  svg.querySelectorAll("g.edge").forEach(g=>{const act=set&&set.has(g.dataset.from)&&set.has(g.dataset.to);g.classList.toggle("dim",!!set&&!act);g.classList.toggle("e-hot",!!act)});}
+
+function mount(fig,spec){const svg=mk("svg",{role:"img","aria-label":spec.aria},fig.querySelector(".canvas"));draw(svg,spec);
+  const bar=fig.querySelector(".views"),note=fig.querySelector(".stepnote");const views=[{name:"All",text:spec.allText,on:null}].concat(spec.views||[]);
+  const btns=views.map((v,i)=>{const b=document.createElement("button");b.type="button";b.textContent=v.name;b.setAttribute("aria-pressed",i===0?"true":"false");
+    b.addEventListener("click",()=>{btns.forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");focus(svg,v.on);note.innerHTML=v.text||""});bar.appendChild(b);return b});
+  note.innerHTML=spec.allText||"";}
+
+/* ---------- diagrams ---------- */
+const N=(id,label,x,y,w,h,kind,extra)=>Object.assign({id,label,x,y,w,h,kind},extra||{});
+const D={};
+
+D.how={id:"how",w:1000,h:320,aria:"The operator network sends signalling copies and feeds to DeviceLens, which drives the console, fraud and EIR, campaigns, insights and optional connectors",
+ allText:"<b>Standalone.</b> Network copies and feeds come in; everything DeviceLens needs to work is inside the platform.",
+ nodes:[N("net","Operator network",20,120,210,80,"ext",{sub:"2G/3G · 4G · 5G\nOCS · provisioning"}),
+  N("dl","DeviceLens",340,70,270,180,"svc",{sub:"collect · detect · remember\nSIM + number + phone\nwhere + when",hl:true}),
+  N("o1","Operator console",720,12,260,48,"box"),N("o2","Fraud alerts · EIR",720,72,260,48,"box"),N("o3","Campaigns",720,132,260,48,"box"),
+  N("o4","Insights · reports",720,192,260,48,"box"),N("o5","Connectors (optional)",720,256,260,56,"ext",{sub:"Device Data API · NAP · CRM · BI"})],
+ edges:[{from:"net",to:"dl",label:"copies · feeds"},{from:"dl",to:"o1"},{from:"dl",to:"o2"},{from:"dl",to:"o3"},{from:"dl",to:"o4"},{from:"dl",to:"o5",dash:true}],
+ views:[{name:"Standalone",on:["net","dl","o1","o2","o3","o4"],text:"<b>On its own.</b> The console, fraud alerts, EIR, campaigns and insights all run inside DeviceLens."},
+  {name:"With connectors",on:["dl","o5"],text:"<b>Connectors.</b> Optional outputs that share selected results: the Device Data API for lookups, a network API platform (NAP) for CAMARA APIs, webhooks and exports for CRM and BI."}]};
+
+D.coverage={id:"coverage",w:1000,h:470,aria:"Network sources send copies or feeds to collector adapters, which publish observations to Kafka",
+ allText:"<b>All sources.</b> Copies come from the STP and DRA, decoded traffic from probes, and feeds from the OCS and provisioning systems. Every adapter publishes the same observation to Kafka.",
+ nodes:[N("g23","2G/3G core",20,14,210,56,"ext",{sub:"MSC/VLR · SGSN · HLR"}),N("g4","4G core",20,86,210,56,"ext",{sub:"MME · HSS · PGW"}),N("g5","5G core",20,158,210,56,"ext",{sub:"AMF · UDM · 5G-EIR"}),
+  N("ims","IMS",20,230,210,56,"ext",{sub:"P-CSCF · S-CSCF"}),N("ocs","OCS",20,302,210,56,"ext",{sub:"Gy credit control"}),N("prov","Provisioning",20,374,210,56,"ext",{sub:"HLR/HSS · BSS · SIM stock"}),
+  N("stp","STP / Signaling GW",300,20,190,56,"box",{sub:"MAP copies to sink ASP"}),N("dra","DRA",300,92,190,56,"box",{sub:"copy hook (to build)"}),N("probe","Probes · CNA",300,404,190,56,"box",{sub:"decoded feeds, any link"}),
+  N("map","map adapter",570,20,190,52,"svc",{sub:"decode-only\nTCAP correlator"}),N("dia","diameter adapter",570,98,190,52,"svc",{sub:"S6a · S13 · Gx · Gy"}),N("sbi","sbi · sip (v2)",570,176,190,52,"svc",{sub:"PEI · +sip.instance"}),
+  N("of","ocs-feed adapter",570,254,190,52,"svc",{sub:"Gy context incl. IMEISV"}),N("files","files · provisioning",570,332,190,52,"svc",{sub:"records · change feeds"}),
+  N("kafka","Kafka",830,170,150,96,"store",{sub:"dmc.obs.raw\nkeyed by IMSI",hl:true})],
+ edges:[{from:"g23",to:"stp",label:"MAP"},{from:"g4",to:"dra",label:"Diameter"},
+  {from:"stp",to:"map"},{from:"dra",to:"dia"},{from:"probe",to:"map",dash:true},{from:"probe",to:"dia",dash:true},
+  {from:"g5",to:"sbi",dash:true,label:"N5g-eir · N40"},{from:"ims",to:"sbi",dash:true,label:"REGISTER"},
+  {from:"ocs",to:"of",label:"Gy context"},{from:"prov",to:"files",label:"change feed"},
+  {from:"map",to:"kafka"},{from:"dia",to:"kafka"},{from:"sbi",to:"kafka",dash:true},{from:"of",to:"kafka"},{from:"files",to:"kafka"}],
+ views:[{name:"MNO edition",on:["g23","g4","g5","ims","prov","stp","dra","probe","map","dia","sbi","files","kafka"],text:"<b>MNO edition.</b> Copies of MAP from the STP and of S6a/S13/Gx/Gy from the DRA, probe feeds, provisioning, and 5G and IMS in v2. Data-only LTE routers are caught at S6a/S13 and on every data session."},
+  {name:"MVNO edition",on:["ocs","prov","of","files","kafka","g4","dra","dia"],text:"<b>MVNO / aggregator edition.</b> The OCS feed and Gx/Gy cover every data device on every generation, routers included. Provisioning and SIM inventory give SIM swap and recycling. MAP is added where the MVNO uses our MAP gateway."},
+  {name:"v2 additions",on:["g5","ims","sbi","kafka"],text:"<b>v2.</b> 5G standalone through N5g-eir, UDM registration and N40, and IMS registration, which proves VoLTE or VoNR is actually in use."}]};
+
+D.identity={id:"identity",w:1000,h:400,aria:"Five sources feed the IMSI to MSISDN binding table in the Identity Service, which serves detection, campaigns, NAP and the console",
+ allText:"<b>All sources.</b> Every binding keeps its source, confidence, first seen and last confirmed time. Campaigns and Network APIs only use bindings confirmed within a set age.",
+ nodes:[N("s1","Same dialog",20,14,270,62,"box",{sub:"ISD in the UL dialog · S6a ULA\nGx/Gy Subscription-Id"}),N("s2","Other signalling",20,92,270,62,"box",{sub:"SRI-SM / SRI answers · MO/MT-FSM\nCAP IDP · USSD · IMS"}),
+  N("s3","Provisioning · records",20,170,270,62,"box",{sub:"HLR/HSS export · SIM inventory\ncall and data records (CDRs)"}),N("s4","On-demand lookup (optional)",20,248,270,62,"ext",{sub:"by IMSI: SLh · Sh · SRI-for-LCS\nauthorised, rate-limited"}),
+  N("s5","Not yet known",20,326,270,56,"note",{sub:"run on IMSI · flag msisdnPending"}),
+  N("bind","Identity Service",385,130,230,130,"store",{sub:"IMSI ↔ MSISDN\nsource · confidence · age\ntokens for analytics",hl:true}),
+  N("c1","Detection rules",720,20,250,56,"svc",{sub:"SIM swap · recycling · MSISDN change"}),N("c2","Campaign targeting",720,100,250,56,"svc",{sub:"confirmed bindings only"}),
+  N("c3","NAP Device Data API",720,180,250,56,"svc",{sub:"answers in milliseconds"}),N("c4","Console lookup",720,260,250,56,"svc",{sub:"role-gated · always audited"}),
+  N("bf","Back-fill later",720,330,250,52,"note",{sub:"events updated once a binding arrives"})],
+ edges:[{from:"s1",to:"bind",label:"authoritative",via:[[335,45]],at:1,t:.45},{from:"s2",to:"bind",label:"high volume"},{from:"s3",to:"bind",label:"batch"},{from:"bind",to:"s4",dash:true,both:true,label:"misses only"},
+  {from:"s5",to:"bf",dash:true,via:[[600,354]]},{from:"bind",to:"c1"},{from:"bind",to:"c2"},{from:"bind",to:"c3"},{from:"bind",to:"c4"}],
+ views:[{name:"1 Same dialog",on:["s1","bind","c1"],text:"<b>Same transaction.</b> The HLR sends InsertSubscriberData with the MSISDN inside the UpdateLocation dialog; the S6a answer carries subscription data; Gx/Gy carry both identities. Every attach and data session refreshes the binding."},
+  {name:"2 Other signalling",on:["s2","bind","c1","c2"],text:"<b>Signalling the taps already see.</b> Every incoming SMS or call makes the HLR map the number to the IMSI (SRI-SM, SRI). That alone covers most active subscribers every day."},
+  {name:"3 Provisioning",on:["s3","bind","c1","c3"],text:"<b>Provisioning and records.</b> HLR/HSS exports and change feeds, MVNO SIM inventory (ICCID, IMSI, MSISDN), and call and data records, which carry IMSI, MSISDN and IMEI in one row. Authoritative; records lag by minutes to a day."},
+  {name:"4 Lookup",on:["s4","bind"],text:"<b>On demand, optional.</b> For misses only, where the operator authorises it: Diameter SLh and Sh, or MAP SRI-for-LCS, return the MSISDN for an IMSI from the HLR/HSS (for example through a network API gateway). Capped per second and cached."},
+  {name:"5 Unknown",on:["s5","bf","c1"],text:"<b>Not yet known.</b> Device detection still runs keyed by IMSI; events are flagged and back-filled once a binding arrives."}]};
+
+D.resolve={id:"resolve",w:1100,h:300,aria:"An observation without a number is looked up in the identity graph, waits briefly for the same dialog's answer, is emitted as pending, resolved from a queue of sources, and back-filled",
+ allText:"<b>Six steps</b> from an IMSI-only observation to an enriched event.",
+ nodes:[N("ob","IMSI + IMEI",20,110,140,64,"box",{sub:"no MSISDN\ne.g. S13 · CheckIMEI"}),N("g","Graph lookup",190,110,150,64,"svc",{sub:"binding valid\nat event time"}),
+  N("jw","Join window",370,110,150,64,"svc",{sub:"5 s for ISD / ULA\nsame dialog"}),N("pe","Emit PENDING",550,110,150,64,"box",{sub:"detection runs now\non IMSI + IMEI"}),
+  N("q","Resolution queue",730,110,160,64,"svc",{sub:"lookup if authorised\nor next SMS · CDR",hl:true}),N("bf","Back-fill",920,110,160,64,"box",{sub:"same event id\nversion + 1"}),
+  N("ok","Enriched event",190,230,150,50,"note",{sub:"found → continue"}),N("lk","SLh · Sh · SRI-for-LCS",730,10,160,56,"ext",{sub:"HLR / HSS"}),N("un","UNKNOWN after 7 days",920,230,160,50,"note",{sub:"retried on new evidence"})],
+ edges:[{from:"ob",to:"g"},{from:"g",to:"jw"},{from:"jw",to:"pe"},{from:"pe",to:"q"},{from:"q",to:"bf"},
+  {from:"g",to:"ok",dash:true},{from:"q",to:"lk",dash:true,both:true},{from:"q",to:"un",dash:true,via:[[810,255]],at:0}],
+ views:[{name:"1 Lookup",on:["ob","g","ok"],text:"<b>Lookup.</b> Most observations find a confirmed binding immediately, resolved at the time the event happened."},
+  {name:"2 Join",on:["g","jw","pe"],text:"<b>Join window.</b> With two-way mirroring, the HLR's InsertSubscriberData or the HSS's ULA carries the number within milliseconds of the request. We wait up to 5 seconds for it."},
+  {name:"3 Pending",on:["pe","q"],text:"<b>Pending.</b> The observation goes on keyed by IMSI. Device change, SIM box, cloned IMEI and IoT-SIM theft are detected without the number."},
+  {name:"4 Resolve",on:["q","lk"],text:"<b>Resolve.</b> If the operator authorised lookups, ask the HLR/HSS by IMSI (SLh, Sh or SRI-for-LCS), within a rate cap. Otherwise the next SMS, call, record batch or provisioning sync supplies it."},
+  {name:"5 Back-fill",on:["q","bf"],text:"<b>Back-fill.</b> The pending event is re-issued with the number under the same id, so every consumer updates it instead of counting it twice."},
+  {name:"6 Unknown",on:["q","un"],text:"<b>Unknown.</b> After 7 days without evidence the binding is marked unknown (typical for inbound roamers), and retried whenever new evidence arrives."}]};
+
+D.rulelife={id:"rulelife",w:1100,h:220,aria:"Rule lifecycle from draft through validation, backtest, shadow and live, with rollback",
+ allText:"<b>No rule reaches production untested.</b>",
+ nodes:[N("d","Draft",20,70,140,64,"box",{sub:"template or builder"}),N("v","Validate",195,70,150,64,"svc",{sub:"syntax · scope\ncost estimate"}),
+  N("b","Backtest",380,70,160,64,"svc",{sub:"replay recent history\nhits · samples · diff",hl:true}),N("s","Shadow",575,70,150,64,"svc",{sub:"live, no actions"}),
+  N("l","Live",760,70,150,64,"box",{sub:"actions on\nENFORCE: 2 approvers"}),N("r","Rollback",945,70,140,64,"note",{sub:"any earlier version"})],
+ edges:[{from:"d",to:"v"},{from:"v",to:"b"},{from:"b",to:"s"},{from:"s",to:"l"},{from:"l",to:"r",dash:true}],
+ views:[{name:"Backtest",on:["b","v","s"],text:"<b>Backtest.</b> Replays recent history through the new version and shows how many subscribers or devices would be hit, with samples and the difference from the current version. This is how 4 vs 5 SIMs is decided with evidence."},
+  {name:"Shadow",on:["s","l"],text:"<b>Shadow.</b> Runs on live traffic and records hits without acting, side by side with the current version."},
+  {name:"Live",on:["l","r"],text:"<b>Live.</b> Actions switch on at a recorded time. Enforcement needs a second approver, and any earlier version can be restored in one step."}]};
+
+D.detect={id:"detect",w:1100,h:330,aria:"An observation is normalized, compared with the subscriber's device baseline, classified by TAC and emitted as an event that feeds history, state and campaigns",
+ allText:"<b>The whole path</b> for one observation that carries a new device.",
+ nodes:[N("o","Observation",20,110,160,70,"box",{sub:"IMSI + IMEI 15 digits\nsource: S6a ULR"}),N("n","Normalize",215,110,160,70,"svc",{sub:"14-digit IMEI body\nTAC 8 + serial 6"}),
+  N("b","Baseline check",410,110,160,70,"svc",{sub:"usual IMEIs\nincl. dual-SIM pair"}),N("c","TAC classify",605,110,160,70,"svc",{sub:"brand · model · type\nOS · capability"}),
+  N("e","DEVICE_CHANGE",800,110,150,70,"box",{sub:"sub-kind UPGRADE\nid = hash(inputs)",hl:true}),
+  N("h","History",985,20,100,56,"store",{sub:"ClickHouse"}),N("s","Hot state",985,130,100,56,"store",{sub:"Postgres"}),N("t","Campaign",985,240,100,56,"svc",{sub:"trigger"}),
+  N("x","Inside baseline",410,240,160,60,"note",{sub:"refresh last-seen only\nno event"}),N("cat","TAC catalog",605,240,160,56,"store",{sub:"Osmocom now · GSMA later"})],
+ edges:[{from:"o",to:"n"},{from:"n",to:"b"},{from:"b",to:"c",label:"outside baseline",dy:-46},{from:"c",to:"e"},{from:"b",to:"x",dash:true,label:"same device"},{from:"cat",to:"c"},
+  {from:"e",to:"h"},{from:"e",to:"s"},{from:"e",to:"t"}],
+ views:[{name:"1 Observe",on:["o","n"],text:"<b>Observe.</b> An S6a ULR carries IMSI and Terminal-Information. The collector adds source attribution (collector, link, peer, MME) and publishes it."},
+  {name:"2 Normalize",on:["n","b"],text:"<b>Normalize.</b> Strip the check or spare digit and keep the 14-digit body as the key. Luhn is checked here only because S6a guarantees a check digit; MAP sends a spare digit and is never Luhn-checked."},
+  {name:"3 Baseline",on:["b","c","x"],text:"<b>Compare with the baseline.</b> Is this IMEI one the subscriber normally uses, including the second IMEI of a dual-SIM phone? If yes, only last-seen moves."},
+  {name:"4 Classify",on:["c","cat","e"],text:"<b>Classify.</b> Old and new TAC give the sub-kind: same model, upgrade, downgrade or device-type change (phone to router, IoT module to phone)."},
+  {name:"5 Emit",on:["e","h","s","t"],text:"<b>Emit.</b> The event goes to history and hot state, and to the Campaign Engine, which may fire a triggered campaign. The id is a hash of its inputs, so a replay cannot duplicate it."}]};
+
+D.eir={id:"eir",w:1000,h:330,aria:"Three EIR roles: observer copies only, pre-filter answers listed devices and forwards the rest, full EIR answers everything",
+ allText:"<b>Three roles, one service.</b> DeviceLens is highlighted. Pick a role to see who answers the MSC or MME.",
+ nodes:[N("ga","Observer",10,8,310,310,"grp"),N("gb","Pre-filter",345,8,310,310,"grp"),N("gc","Full EIR",680,8,310,310,"grp"),
+  N("a1","MSC / MME",40,60,130,50,"ext"),N("a2","Incumbent EIR",40,200,130,56,"box",{sub:"answers all"}),N("a3","DeviceLens",190,200,110,56,"svc",{sub:"records only",hl:true}),
+  N("b1","MSC / MME",375,60,130,50,"ext"),N("b2","DeviceLens EIR",525,60,115,56,"svc",{sub:"listed → answer",hl:true}),N("b3","Incumbent EIR",375,200,130,56,"box",{sub:"everything else"}),
+  N("c1","MSC / MME",710,60,130,50,"ext"),N("c2","DeviceLens EIR",710,200,130,56,"svc",{sub:"answers all\nwhite on error",hl:true}),N("c3","CEIR · GSMA lists",860,200,115,56,"note",{sub:"imported"})],
+ edges:[{from:"a1",to:"a2",label:"CheckIMEI / S13",both:true},{from:"a1",to:"a3",dash:true,label:"copy"},
+  {from:"b1",to:"b2",both:true},{from:"b2",to:"b3",label:"forward",via:[[582,228]]},{from:"b3",to:"b1",dash:true,label:"answer"},
+  {from:"c1",to:"c2",both:true,label:"CheckIMEI / S13"},{from:"c3",to:"c2",dash:true}],
+ views:[{name:"Observer",on:["a1","a2","a3"],text:"<b>Observer.</b> DeviceLens only sees copies and never answers. Zero risk; analysis and fraud cases only."},
+  {name:"Pre-filter",on:["b1","b2","b3"],text:"<b>Pre-filter.</b> DeviceLens answers for devices on its lists (black or grey) and forwards everything else to the incumbent EIR."},
+  {name:"Full EIR",on:["c1","c2","c3"],text:"<b>Full EIR.</b> DeviceLens answers every check from its local policy, imports CEIR and GSMA lists, and answers white on any internal error."}]};
+
+D.campaign={id:"campaign",w:1100,h:300,aria:"Campaign flow: segment, audience analysis, approval, consent gate, throttle, SMSC, delivery reports; triggered campaigns join at the consent gate",
+ allText:"<b>Both paths</b> share the consent gate, throttle and delivery reporting.",
+ nodes:[N("seg","Segment",20,150,135,64,"svc",{sub:"Android · 5G-capable\nnever on 5G"}),N("aud","Audience analysis",175,150,140,64,"svc",{sub:"reach · overlap\nOTA-capable"}),
+  N("apr","Approval",335,150,120,64,"box",{sub:"before send"}),N("gate","Consent gate",475,150,140,64,"box",{sub:"opt-out · DND\nfrequency caps",hl:true}),
+  N("thr","Throttle",635,150,125,64,"box",{sub:"per tenant\nbackpressure"}),N("smsc","SMSC",780,150,130,64,"ext",{sub:"SMPP · WAP push"}),N("dlr","Delivery reports",930,150,150,64,"store",{sub:"per campaign"}),
+  N("ev","DEVICE_CHANGE",335,20,140,60,"box",{sub:"to a 5G model"}),N("trg","Trigger rule",495,20,130,60,"svc",{sub:"event + filter"})],
+ edges:[{from:"seg",to:"aud"},{from:"aud",to:"apr"},{from:"apr",to:"gate"},{from:"gate",to:"thr"},{from:"thr",to:"smsc"},{from:"smsc",to:"dlr"},
+  {from:"ev",to:"trg"},{from:"trg",to:"gate",label:"per subscriber"}],
+ views:[{name:"One-off",on:["seg","aud","apr","gate","thr","smsc","dlr"],text:"<b>One-off.</b> Build a segment, read the audience analysis, get approval, then send through the gates at the tenant's rate."},
+  {name:"Triggered",on:["ev","trg","gate","thr","smsc","dlr"],text:"<b>Triggered.</b> A detection event that matches a rule (for example a change to a 5G-capable model) sends to that one subscriber, still through consent and caps."}]};
+
+D.nap={id:"nap",w:1000,h:300,aria:"A bank calls a network API platform (NAP), which calls DeviceLens through an operator connector for SIM Swap or directly for the new products",
+ allText:"<b>NAP handles the bank;</b> DeviceLens answers the device question.",
+ nodes:[N("bank","Bank / fintech",20,110,150,60,"ext",{sub:"CAMARA client"}),N("nap","NAP",220,110,190,70,"box",{sub:"OAuth · consent · tiers\nusage records"}),
+  N("con","Operator connector",470,40,190,60,"box",{sub:"http-interpreter\nSIM Swap"}),N("new","New NAP products",470,190,190,60,"box",{sub:"Device Swap · Recycling\nDevice Identifier",kind2:"r"}),
+  N("api","Device Data API",720,110,150,70,"svc",{sub:"Device Intelligence",hl:true}),N("id","Identity + state",890,110,100,70,"store",{sub:"ms lookups"})],
+ edges:[{from:"bank",to:"nap",both:true,label:"HTTPS"},{from:"nap",to:"con"},{from:"nap",to:"new",dash:true},{from:"con",to:"api",label:"config"},{from:"new",to:"api",dash:true,label:"roadmap"},{from:"api",to:"id"}],
+ views:[{name:"SIM Swap (v1)",on:["bank","nap","con","api","id"],text:"<b>SIM Swap in v1.</b> Registered in NAP's console as one more operator connector pointing at DeviceLens. No NAP code change."},
+  {name:"New products",on:["bank","nap","new","api","id"],text:"<b>Device Swap, Number Recycling, Device Identifier.</b> Specified by us; NAP adds the products, scopes, consent purposes and usage codes on its roadmap."}]};
+
+D.arch={id:"arch",w:1000,h:520,aria:"Seven DeviceLens services with Kafka, Postgres, ClickHouse and external systems",
+ allText:"<b>Seven services.</b> Pick a stage to follow the data.",
+ nodes:[N("net","Network",20,330,170,64,"ext",{sub:"STP · DRA · OCS\nprobes · provisioning"}),
+  N("col","Signal Collector",20,40,170,64,"svc",{sub:"taps · copies · feeds"}),N("eir","EIR Gateway",20,170,170,64,"svc",{sub:"inline checks"}),
+  N("k","Kafka",250,95,140,96,"store",{sub:"obs.raw · events\nchanges · state"}),
+  N("det","Detection Engine",440,95,180,80,"svc",{sub:"normalize · detect\nstate per key",hl:true}),N("ids","Identity Service",440,240,180,64,"svc",{sub:"bindings · tokens"}),
+  N("pg","Postgres",290,390,140,90,"store",{sub:"hot state · config"}),N("ch","ClickHouse",470,390,160,90,"store",{sub:"history · analytics"}),
+  N("intel","Device Intelligence",700,30,270,60,"svc",{sub:"catalog · insights · fraud · EIR policy"}),N("camp","Campaign Engine",700,130,270,60,"svc",{sub:"audience · segments · sends"}),
+  N("ctl","Control Center",700,230,270,60,"svc",{sub:"console · admin API · auth"}),
+  N("nap","NAP",700,340,125,56,"ext",{sub:"Network APIs"}),N("smsc","SMSC",845,340,125,56,"ext",{sub:"SMPP"})],
+ edges:[{from:"net",to:"col",label:"copies",via:[[8,362],[8,72]],at:1,t:.8,dx:26},{from:"net",to:"eir",label:"CheckIMEI"},{from:"col",to:"k"},{from:"eir",to:"k"},{from:"k",to:"det"},
+  {from:"det",to:"ids",label:"bindings"},{from:"det",to:"pg",label:"state",via:[[425,215],[360,330]],at:1},{from:"k",to:"ch",dash:true,label:"direct ingest",via:[[320,330],[520,350]],at:1},
+  {from:"intel",to:"ch",label:"queries",via:[[660,60],[660,380]],at:1},{from:"intel",to:"eir",dash:true,label:"policy via Kafka",via:[[680,14],[205,14],[205,202]],at:1},{from:"det",to:"camp",label:"events"},{from:"det",to:"intel",label:"events"},
+  {from:"camp",to:"smsc",via:[[907,260]],at:0},{from:"nap",to:"intel",label:"Device Data API",via:[[762,318],[985,318],[985,60]],at:1},{from:"ctl",to:"camp"}],
+ views:[{name:"Collect",on:["net","col","eir","k"],text:"<b>Collect.</b> Collectors and the EIR Gateway publish observations with full source attribution. Edge de-dup drops repeats."},
+  {name:"Detect",on:["k","det","ids","pg","ch"],text:"<b>Detect.</b> The Detection Engine normalizes, resolves identity, applies the rules and writes state on change. ClickHouse ingests history straight from Kafka."},
+  {name:"Use",on:["intel","camp","ctl","nap","smsc","pg","ch","ids","det"],text:"<b>Use.</b> Device Intelligence, the Campaign Engine and the Control Center read the stores; NAP calls the Device Data API; campaigns send through the SMSC."},
+  {name:"Enforce",on:["intel","eir","net","k"],text:"<b>Enforce.</b> Device Intelligence publishes the EIR policy to a compacted topic; EIR Gateways cache it and answer locally."}]};
+
+D.sites={id:"sites",w:1000,h:350,aria:"Two sites each run collectors and EIR gateways next to their STP and DRA, replicating to a central cluster that runs detection and analytics",
+ allText:"<b>Edge at every site, brain in the centre.</b>",
+ nodes:[N("sa","Site A",10,10,300,320,"grp"),N("sb","Site B",690,10,300,320,"grp"),N("cc","Central cluster",340,10,320,320,"grp"),
+  N("a1","STP · DRA",40,50,240,50,"ext"),N("a2","Edge VMs",40,135,110,56,"svc",{sub:"SS7 · Diameter"}),N("a3","EIR pair",170,135,110,56,"svc",{sub:"active-active",hl:true}),N("a4","Kafka (site)",95,230,130,80,"store"),
+  N("b1","STP · DRA",720,50,240,50,"ext"),N("b2","Edge VMs",720,135,110,56,"svc",{sub:"SS7 · Diameter"}),N("b3","EIR pair",850,135,110,56,"svc",{sub:"active-active",hl:true}),N("b4","Kafka (site)",775,230,130,80,"store"),
+  N("c1","Kafka (central)",425,50,150,80,"store"),N("c2","Detection Engine",370,160,130,60,"svc"),N("c3","Product services",520,160,120,60,"svc",{sub:"VMs or Kubernetes"}),N("c4","Postgres · ClickHouse",420,250,160,64,"store")],
+ edges:[{from:"a1",to:"a2"},{from:"a1",to:"a3",both:true},{from:"a2",to:"a4"},{from:"a3",to:"a4"},{from:"b1",to:"b2"},{from:"b1",to:"b3",both:true},{from:"b2",to:"b4"},{from:"b3",to:"b4"},
+  {from:"a4",to:"c1",label:"MirrorMaker 2",via:[[330,270],[330,90]],at:2},{from:"b4",to:"c1",label:"MirrorMaker 2",via:[[670,270],[670,90]],at:2},{from:"c1",to:"c2"},{from:"c2",to:"c4"},{from:"c3",to:"c4"},
+  {from:"c1",to:"a3",dash:true,label:"EIR policy",via:[[420,30],[225,30]],at:1},{from:"c1",to:"b3",dash:true,label:"EIR policy",via:[[580,30],[905,30]],at:1}],
+ views:[{name:"Edge",on:["a1","a2","a3","a4","b1","b2","b3","b4"],text:"<b>Edge.</b> SS7 and Diameter edge VMs and EIR pairs sit next to the STP and DRA of each site, with a local Kafka so a WAN cut loses nothing."},
+  {name:"Central",on:["c1","c2","c3","c4","a4","b4"],text:"<b>Central.</b> Site topics replicate to the central cluster; one Detection Engine owns each IMSI partition; product services scale horizontally."},
+  {name:"Policy",on:["c1","a3","b3"],text:"<b>Policy.</b> The compacted EIR policy topic is replicated to every site so each EIR pair answers locally."}]};
+
+document.querySelectorAll("figure[data-dg]").forEach(f=>mount(f,D[f.dataset.dg]));
+
+/* ---------- hero timeline ---------- */
+(function(){const svg=document.getElementById("timeline");const x0=110,x1=980,months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const X=m=>x0+(x1-x0)*m/12;const g=mk("g",{},svg);
+  months.forEach((m,i)=>{mk("text",{"class":"axis",x:X(i)+4,y:236},g).textContent=m;mk("line",{x1:X(i),x2:X(i),y1:62,y2:224,stroke:"var(--line)"},g)});
+  const lanes=[["MSISDN",95],["IMSI",140],["IMEI",185]];lanes.forEach(l=>mk("text",{"class":"lane",x:10,y:l[1]+4},g).textContent=l[0]);
+  const segs=[[0,0,12,"9999 11 •• •• 42",false],[1,0,10.4,"0010 10 •••• ••17",false],[1,10.4,12,"•••• ••93",true],[2,0,5.2,"feature phone · 3G",false],[2,5.2,12,"smartphone · LTE/5G",true]];
+  segs.forEach(s=>{const y=lanes[s[0]][1];mk("rect",{"class":"seg"+(s[4]?" alt":""),x:X(s[1])+2,y:y-14,width:X(s[2])-X(s[1])-4,height:28,rx:5},g);mk("text",{"class":"segt",x:X(s[1])+12,y:y+4},g).textContent=s[3]});
+  const ev=[[0,"NEW_SUBSCRIBER",140,16],[5.2,"DEVICE_CHANGE · UPGRADE",185,36],[8.3,"SOFTWARE_UPDATE",185,16],[10.4,"SIM_SWAP · provisioning",140,56]];
+  ev.forEach(e=>{const x=X(e[0]);mk("line",{"class":"evl",x1:x,x2:x,y1:e[3]+4,y2:e[2]},g);mk("circle",{"class":"dot",cx:x,cy:e[2],r:4},g);
+    const tx=mk("text",{"class":"ev",x:x+6,y:e[3]},g);tx.textContent=e[1];if(x>820)tx.setAttribute("text-anchor","end"),tx.setAttribute("x",x-6)});
+})();
+
+/* ---------- content tables ---------- */
+const feats=[
+ ["Device intelligence","Who uses what",["Brand, model, OS and device-type mix","Catalog capability vs observed RAT","2G/3G-only base for sunset planning"]],
+ ["Fraud & security","Catch it as it happens",["SIM swap and number recycling","SIM boxes, cloned IMEIs, SIM hopping","Stolen IoT SIMs in handsets"]],
+ ["EIR enforcement","Optional, inline",["Observer, pre-filter or full EIR","Shadow mode before blocking","CEIR and GSMA list import"]],
+ ["Campaigns","Target by device",["Android-only, 5G-capable, new-device segments","One-off and event-triggered","SMS, OTA settings, USSD, webhook"]],
+ ["Data sharing","Optional connectors",["Device Data API for any system","NAP / CAMARA connector for CAMARA APIs","Webhooks and exports to CRM and BI"]],
+ ["Signal context","More than the triplet",["Location, roaming and serving node","UE IP, APN, activity level","Source attribution on every fact"]]];
+document.getElementById("featureGrid").innerHTML=feats.map((f,i)=>'<div class="card"><div class="k"><span>'+f[1]+'</span></div><h3>'+f[0]+'</h3><ul>'+f[2].map(x=>"<li>"+x+"</li>").join("")+"</ul></div>").join("");
+
+const ins=[["Network mix","What share of the base is on smartphones, feature phones, routers and IoT modules, by region?"],["Brand focus","Which brands and models grow or shrink month over month, and where do upgraders go?"],
+ ["5G and LTE readiness","How many devices can do LTE, VoLTE or 5G, and how many actually use it?"],["Legacy base","Who still runs 2G/3G-only devices, and where, before a sunset?"],
+ ["Monetisable gaps","Which capabilities do subscribers have that no current offer uses?"],["Data quality","Traffic, completeness and de-dup ratio per collector, link and node."]];
+document.getElementById("insightGrid").innerHTML=ins.map(i=>'<div class="card"><h3>'+i[0]+'</h3><p>'+i[1]+'</p></div>').join("");
+
+const rules=[["NEW_SUBSCRIBER","IMSI never seen before","INFO"],["DEVICE_CHANGE","IMSI on an IMEI outside its baseline; sub-kind from TAC: same model, upgrade, downgrade, type change","INFO"],
+ ["SOFTWARE_UPDATE","Same IMEI, different software version","INFO"],["NEW_SIM_IN_DEVICE","IMEI with an IMSI outside its baseline","INFO"],["MSISDN_CHANGE","IMSI bound to a different MSISDN (authoritative binding)","LOW"],
+ ["SIM_SWAP","Provisioning feed reports a SIM replacement; or MSISDN on a new IMSI while the old IMSI goes silent (signalling mode, with confidence)","HIGH"],
+ ["NUMBER_RECYCLED","Provisioning reports reassignment; or new IMSI after the old one was silent for 90 days or more","MEDIUM"],
+ ["SIM_HOPPING","One IMSI on 3 or more IMEIs outside its baseline within 24 h","HIGH"],["IMEI_SHARED","One IMEI with 2 or more IMSIs outside the dual-SIM baseline within 24 h; no case by default","MEDIUM"],
+ ["SIM_BOX_SUSPECT","One IMEI with 5 or more distinct IMSIs within 24 h","CRITICAL"],["IOT_SIM_IN_HANDSET","IoT-range IMSI in a phone or tablet TAC","CRITICAL"],
+ ["INVALID_IMEI","Malformed, test or zero patterns, or Luhn failure on a source that carries a check digit","HIGH"],["UNKNOWN_TAC","TAC not in the catalog","LOW"],
+ ["BLOCKED_DEVICE","Device on own, CEIR or GSMA lists seen on the network","HIGH"]];
+const tb=document.querySelector("#rules tbody");function renderRules(f){tb.innerHTML=rules.filter(r=>!f||r[2]===f).map(r=>"<tr><td><code>"+r[0]+"</code></td><td>"+r[1]+'</td><td><span class="pill s-'+r[2]+'">'+r[2]+"</span></td></tr>").join("")}
+renderRules();const sf=document.getElementById("sevFilter");const sevs=["All","INFO","LOW","MEDIUM","HIGH","CRITICAL"];
+const sb=sevs.map((s,i)=>{const b=document.createElement("button");b.type="button";b.textContent=s;b.setAttribute("aria-pressed",i?"false":"true");b.onclick=()=>{sb.forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");renderRules(i?s:null)};sf.appendChild(b);return b});
+
+const svcs=[["Signal Collector","devicelens-collector","Taps, copies and feeds through pluggable adapters; edge de-dup","Network edge; scaled per link and feed"],
+ ["EIR Gateway","devicelens-eir","Inline CheckIMEI and S13 answers from a local blocklist; fails open","Live call path: own HA, hardening and releases"],
+ ["Detection Engine","devicelens-detector","Normalize, detect per IMSI / IMEI / MSISDN, keep current state","High-volume path; scales with partitions"],
+ ["Identity Service","devicelens-identity","IMSI ↔ MSISDN bindings, pseudonymisation vault, fast lookups","Privacy boundary; latency-sensitive"],
+ ["Device Intelligence","devicelens-intelligence","Catalog, insights, fraud cases, EIR policy, Device Data API and connectors","Analytical reads, off the hot path"],
+ ["Campaign Engine","devicelens-campaigns","Audience analysis, segments, one-off and triggered sends, delivery reports","Bursty sends with their own scheduling"],
+ ["Control Center","devicelens-control","Operator console and admin API: sign-in, roles, audit, rules, collectors","Operator front door"]];
+document.getElementById("svcRows").innerHTML=svcs.map(s=>"<tr><td><b>"+s[0]+"</b></td><td><code>"+s[1]+"</code></td><td>"+s[2]+"</td><td>"+s[3]+"</td></tr>").join("");
+
+const rev=[["Rules assumed 1 IMSI = 1 IMEI; dual-SIM, MiFi and the MAP spare digit cause false alarms","Blocker","14-digit IMEI key, source-aware Luhn, learned device baseline, IMEI_SHARED opens no case by default","Planned"],
+ ["CheckIMEI often has no IMSI and is disabled on some networks; ADD-Info is optional","Blocker","Completeness recorded on every observation; per-source capability matrix from captures","Adopted"],
+ ["A jSS7 endpoint is not a passive decoder","Blocker","Decode-only MAP path with its own TCAP correlator; jSS7 endpoint only for the EIR","Adopted"],
+ ["DRAs do not mirror by default; TLS links cannot be tapped; MVNOs never see host MAP","High","Copy hook in the DRA; probes elsewhere; MVNO scope stated honestly","Adopted"],
+ ["SIM_SWAP rule was semantically wrong","High","Provisioning feed as authoritative source; signalling corroborates; answers carry uncertainty and say unknown","Adopted"],
+ ["Stream processing under-specified","High","Event time, lateness, deterministic ids, bounded sets, bounded de-dup with heartbeats, one read model","Planned"],
+ ["Inline EIR thinly specified","High","Always answer, STP load-sharing, roles per site, CEIR import, mandatory shadow mode, latency auto-bypass","Planned"],
+ ["Privacy and multi-tenancy missing","High","Identity Service, tokens in analytics, tenant id everywhere from day one, mTLS between services","Adopted"],
+ ["OMA CP OTA reach is limited; consent rules; SMSC throughput","Medium","OTA-capable reach shown; consent gate; per-tenant rates with backpressure","Planned"],
+ ["New NAP products need NAP code","Medium","SIM Swap via connector in v1; three products on NAP's roadmap","Adopted"]];
+document.querySelector("#reviewTbl tbody").innerHTML=rev.map((r,i)=>"<tr><td class=\"mono\">"+(i+1)+"</td><td>"+r[0]+'</td><td><span class="pill s-'+r[1]+'">'+r[1]+"</span></td><td>"+r[2]+'</td><td><span class="pill st-'+r[3]+'">'+r[3]+"</span></td></tr>").join("");
+
+const phases=[["P0","Foundations","Repo layout, parent build, Protobuf model and topic contracts, shared libraries, Helm skeleton, lab infra (Redpanda, Postgres, ClickHouse)","Build green; infra under 2 GB; contracts reviewed"],
+ ["P1","Simulators","Build the jSS7 / jDiameter dependencies; add originating modes to the MAP traffic simulator (CheckIMEI, UL, UGL, ISD, SRI-SM) and the Diameter traffic simulator (S6a, S13, Gx, Gy); virtual population; TPS control","Both drive a test peer at target TPS; scenarios reproducible"],
+ ["P2","Signal Collector","Adapter SDK; map (decode-only + correlator), diameter, ocs-feed, files, provisioning, probe adapters; edge de-dup; attribution; stats","Simulator traffic lands on dmc.obs.raw; de-dup ratio measured"],
+ ["P3","Detection Engine + Identity","Normalizer, baselines, three keyed views, all rules, state, changes, events; Identity Service with tokens","Rule tests incl. dual-SIM and replay; identical events on replay"],
+ ["P4","Storage + Device Intelligence","ClickHouse schemas and Kafka ingest; TAC catalog; insights; fraud cases; EIR policy; Device Data API","Insights match a known synthetic population exactly"],
+ ["P5","EIR Gateway","Inline CheckIMEI and S13; policy cache; roles; shadow mode; fail-open; audit","Chaos tests always answer within budget, white on failure"],
+ ["P6","Campaign Engine","Segments, audience analysis, one-off and triggered, SMS / OTA / USSD / webhook, caps, consent, approvals","Triggered campaign delivers end to end through an SMPP sink"],
+ ["P7","Control Center","Product-grade console (Operate, Insights, Engage, Configure, Help), roles, audit, built-in guides","Every operator job works without the API"],
+ ["P8","Connectors","Device Data API; webhooks and exports; NAP / CAMARA connector (SIM Swap first)","An external system receives events and answers from DeviceLens"],
+ ["P9","Scale and hardening","Load tests per service, performance record, Helm on a local cluster, security review, docs","Measured throughput and memory per service; stack stopped after tests"]];
+document.getElementById("phases").innerHTML=phases.map(p=>'<div class="ph"><div class="id">'+p[0]+'</div><div><h3>'+p[1]+'</h3><p>'+p[2]+'</p></div><div class="done"><b>Done when</b>'+p[3]+"</div></div>").join("");
+
+const dec=[["D1","Both editions on one core; editions are collector configurations"],["D2","Every RAT: MAP, Diameter, OCS feed, files, probes, provisioning in v1; 5G SBI and IMS in v2; SIM OTA later"],
+ ["D3","Passive tap by default; mirrored copies supported; inline EIR as its own careful service"],["D4","Seven services: Signal Collector, EIR Gateway, Detection Engine, Identity Service, Device Intelligence, Campaign Engine, Control Center"],
+ ["D5","Source attribution on every observation and event"],["D6","Postgres for hot state and config; ClickHouse for history, analytics and fraud analysis"],
+ ["D7","DeviceLens is standalone; NAP, CRM, BI and others are optional connectors"],["D8","Extend the MAP and Diameter traffic simulators with originating modes"],
+ ["D9","VM-first: SS7 edge always on VMs; other tiers on VMs or Kubernetes from the same images"],["D19","Design target: 30 M active subscribers per day"],["D10","Identity Service added after review"],["D11","Provisioning feed is the authoritative SIM-swap and recycling source"],
+ ["D12","Passive MAP uses a decode-only path; jSS7 endpoint only for the EIR"],["D13","Built for every customer: sources, EIR roles, SIM-swap modes, tenancy and privacy are per-deployment capabilities"],["D14","AI layer (protection, recommendations) added after v1 on top of the detection history"],["D17","Highly configurable: one settings registry for startup and console, tabbed settings, wizards, config-as-code"],["D16","Rules engine: every parameter, scope, exception, mode and action configurable; no-code custom rules (CEL); draft, backtest, shadow, live, rollback; four-eyes for enforcement"],["D15","Identity: MNO minimum is provisioning sync or two-way mirroring; authorised IMSI lookups rate-capped; freshness 30 days, configurable; number-less SIMs in analytics, fraud and webhook campaigns"]];
+document.getElementById("decisions").innerHTML=dec.map(d=>'<tr><td class="mono">'+d[0]+"</td><td>"+d[1]+"</td></tr>").join("");
+
+/* ---------- configure demo ---------- */
+(function(){const C={
+ "Data sources":{"Collectors":[["Signal Collectors running","3 of 3 online","live"],["Edge de-duplication window","15 minutes","live"]],"Add source":[["Start the Add data source wizard","MAP · Diameter · OCS · files · provisioning · probe","live"]],"Completeness":[["Warn when IMSI is missing in more than","20 % of a source's observations","live"]]},
+ "Identity":{"Sources":[["Required minimum (MNO)","Provisioning sync or two-way mirror","live"],["Provisioning delta schedule","Every day at 02:00","live"]],"Lookups":[["Look up numbers by IMSI at the HLR/HSS","Off (authorise per operator)","live"],["Maximum lookups per second","20","live"],["Quiet hours","None","live"]],"Freshness":[["Number binding age allowed for campaigns","30 days","live"],["Number binding age allowed for connector lookups","30 days","live"],["Give up resolving after","7 days","live"]],"No-number SIMs":[["Include in device analytics and fraud","Yes","live"],["Allow webhook campaigns keyed by IMSI or ICCID","Yes","live"]]},
+ "Detection rules":{"Templates":[["SIM box: distinct SIMs per device","5","live"],["SIM box: time window","24 hours","live"],["Number recycled: old SIM silent for","90 days","live"]],"Lists":[["Exception list: dual-SIM models","12 TACs, no expiry","live"]],"Versions":[["Second approver for enforcing rules","Required","live"]]},
+ "EIR Gateway":{"Role":[["Role at site Addis-1","Observer","live"],["Role at site Adama-1","Pre-filter (shadow)","live"]],"Safety":[["Answer budget before automatic bypass","50 ms (p99)","live"],["Answer on internal error","White-listed","restart"]]},
+ "Privacy & retention":{"Retention":[["Keep detection history for","24 months","live"],["Keep raw observations for","24 hours","restart"]],"Reveal":[["Roles allowed to reveal identifiers","Admin, Fraud","live"]]}};
+ const root=document.getElementById("cfgDemo");if(!root)return;const nav=document.createElement("nav");nav.setAttribute("role","tablist");const pane=document.createElement("div");pane.className="pane";root.append(nav,pane);
+ function show(sec){[...nav.children].forEach(b=>b.setAttribute("aria-selected",b.textContent===sec?"true":"false"));const tabs=Object.keys(C[sec]);pane.innerHTML='<div class="tabs" role="tablist"></div><div class="rows"></div>';
+  const tb=pane.querySelector(".tabs"),rows=pane.querySelector(".rows");function tab(t){[...tb.children].forEach(b=>b.setAttribute("aria-selected",b.textContent===t?"true":"false"));
+   rows.innerHTML=C[sec][t].map(r=>'<div class="set"><div><b>'+r[0]+'</b><small>'+(r[2]==="restart"?'Global, tenant override allowed<span class="badge r">NEEDS RESTART</span>':'Global, tenant override allowed<span class="badge">APPLIES LIVE</span>')+'</small></div><div class="val">'+r[1]+"</div></div>").join("")}
+  tabs.forEach(t=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","tab");b.textContent=t;b.onclick=()=>tab(t);tb.appendChild(b)});tab(tabs[0])}
+ Object.keys(C).forEach(k=>{const b=document.createElement("button");b.type="button";b.setAttribute("role","tab");b.textContent=k;b.onclick=()=>show(k);nav.appendChild(b)});show("Identity");
+})();
+
+/* ---------- navigation ---------- */
+const secs=[...document.querySelectorAll("main section")];const toc=document.getElementById("toc"),chips=document.getElementById("chips");
+secs.forEach((s,i)=>{const n=String(i+1).padStart(2,"0");toc.insertAdjacentHTML("beforeend",'<li><a href="#'+s.id+'"><span>'+n+"</span>"+s.dataset.t+"</a></li>");chips.insertAdjacentHTML("beforeend",'<a href="#'+s.id+'">'+s.dataset.t+"</a>")});
+const links=[...document.querySelectorAll('.index a[href^="#"],.chipbar a')];
+if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id));
+  const c=chips.querySelector('a[href="#'+e.target.id+'"]');if(c&&chips.offsetParent)chips.scrollTo({left:c.offsetLeft-24,behavior:"smooth"})}})},{rootMargin:"-30% 0px -65% 0px"});secs.forEach(s=>io.observe(s))}
+})();
+</script>

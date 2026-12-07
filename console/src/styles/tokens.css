@@ -1,0 +1,86 @@
+:root {
+  --bg: #0a0b0d;
+  --s1: #0e1013;
+  --s2: #13161a;
+  --s3: #191d22;
+  --line: #ffffff0f;
+  --line2: #ffffff1c;
+  --fg: #eceef1;
+  --fg2: #b6bcc6;
+  --mut: #8a919c;
+  --faint: #5f6670;
+  --acc: #5b84ff;
+  --acc2: #8aa6ff;
+  --accw: #5b84ff1a;
+  --accink: #060a14;
+  --ok: #43b48c;
+  --okw: #43b48c1a;
+  --warn: #e2a54c;
+  --warnw: #e2a54c1a;
+  --bad: #ec5d55;
+  --badw: #ec5d551a;
+  --stage1: #1a1f27;
+  --stage2: #0d1015;
+  /* chart series (validated categorical order; dark steps) */
+  --c1: #3987e5; --c2: #d95926; --c3: #199e70; --c4: #c98500; --c5: #d55181; --c6: #0ca30c; --c7: #9085e9; --c8: #e66767;
+  --f: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --m: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f5f6f8;
+  --s1: #ffffff;
+  --s2: #f3f4f6;
+  --s3: #eaecf0;
+  --line: #0b12200f;
+  --line2: #0b12201f;
+  --fg: #0d1118;
+  --fg2: #3a424e;
+  --mut: #5d6672;
+  --faint: #8a929d;
+  --acc: #3a5fe0;
+  --acc2: #3a5fe0;
+  --accw: #3a5fe014;
+  --accink: #ffffff;
+  --ok: #1e8a62;
+  --okw: #1e8a6214;
+  --warn: #a96c12;
+  --warnw: #a96c1214;
+  --bad: #c63a32;
+  --badw: #c63a3214;
+  --stage1: #eef0f4;
+  --stage2: #dfe3ea;
+  --c1: #2a78d6; --c2: #eb6834; --c3: #1baf7a; --c4: #eda100; --c5: #e87ba4; --c6: #008300; --c7: #6250d6; --c8: #e34948;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f5f6f8;
+    --s1: #ffffff;
+    --s2: #f3f4f6;
+    --s3: #eaecf0;
+    --line: #0b12200f;
+    --line2: #0b12201f;
+    --fg: #0d1118;
+    --fg2: #3a424e;
+    --mut: #5d6672;
+    --faint: #8a929d;
+    --acc: #3a5fe0;
+    --acc2: #3a5fe0;
+    --accw: #3a5fe014;
+    --accink: #ffffff;
+    --ok: #1e8a62;
+    --okw: #1e8a6214;
+    --warn: #a96c12;
+    --warnw: #a96c1214;
+    --bad: #c63a32;
+    --badw: #c63a3214;
+    --stage1: #eef0f4;
+    --stage2: #dfe3ea;
+  --c1: #2a78d6; --c2: #eb6834; --c3: #1baf7a; --c4: #eda100; --c5: #e87ba4; --c6: #008300; --c7: #6250d6; --c8: #e34948;
+    color-scheme: light;
+  }
+}

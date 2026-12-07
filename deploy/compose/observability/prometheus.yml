@@ -1,0 +1,54 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+scrape_configs:
+  - job_name: devicelens-host
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['host.docker.internal:8420']
+        labels: { service: collector, run: host }
+      - targets: ['host.docker.internal:8425']
+        labels: { service: eir, run: host }
+      - targets: ['host.docker.internal:8430']
+        labels: { service: detector, run: host }
+      - targets: ['host.docker.internal:8440']
+        labels: { service: identity, run: host }
+      - targets: ['host.docker.internal:8450']
+        labels: { service: intelligence, run: host }
+      - targets: ['host.docker.internal:8460']
+        labels: { service: campaigns, run: host }
+      - targets: ['host.docker.internal:8470']
+        labels: { service: control, run: host }
+      - targets: ['host.docker.internal:8490']
+        labels: { service: labgen, run: host }
+      - targets: ['host.docker.internal:8495']
+        labels: { service: smppsim, run: host }
+  - job_name: devicelens-compose
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['collector:8420']
+        labels: { service: collector, run: compose }
+      - targets: ['eir:8425']
+        labels: { service: eir, run: compose }
+      - targets: ['detector:8430']
+        labels: { service: detector, run: compose }
+      - targets: ['identity:8440']
+        labels: { service: identity, run: compose }
+      - targets: ['intelligence:8450']
+        labels: { service: intelligence, run: compose }
+      - targets: ['campaigns:8460']
+        labels: { service: campaigns, run: compose }
+      - targets: ['control:8470']
+        labels: { service: control, run: compose }
+      - targets: ['labgen:8490']
+        labels: { service: labgen, run: compose }
+      - targets: ['smppsim:8495']
+        labels: { service: smppsim, run: compose }
+  - job_name: redpanda
+    metrics_path: /public_metrics
+    static_configs:
+      - targets: [redpanda:9644]
+  - job_name: clickhouse
+    metrics_path: /metrics
+    static_configs:
+      - targets: [clickhouse:9363]

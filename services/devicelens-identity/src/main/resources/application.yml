@@ -1,0 +1,87 @@
+# Identity Service. Every value can be overridden by environment variables (Spring relaxed binding),
+# e.g. DEVICELENS_TENANT, SPRING_KAFKA_BOOTSTRAP_SERVERS, SPRING_DATASOURCE_URL.
+server:
+  port: ${PORT:8440}
+  shutdown: graceful
+spring:
+  application:
+    name: devicelens-identity
+  threads:
+    virtual:
+      enabled: true
+  task:
+    scheduling:
+      pool:
+        size: 4      # webhooks, alerts, reports and sweepers must not wait on each other
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+      auto-offset-reset: earliest
+      max-poll-records: 2000
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      acks: all
+      compression-type: lz4
+      properties:
+        enable.idempotence: true
+        linger.ms: 5
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:15432/devicelens}?currentSchema=identity
+    username: ${PG_USER:devicelens}
+    password: ${PG_PASSWORD:devicelens-lab}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    schemas: identity
+    create-schemas: true
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  packages-to-scan: com.devicelens
+  info:
+    title: DeviceLens identity API
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      service: devicelens-identity
+devicelens:
+  allow-default-secrets: ${DEVICELENS_ALLOW_DEFAULT_SECRETS:false}   # lab only: published default secrets
+  tenant: ${DEVICELENS_TENANT:lab}
+  site: ${DEVICELENS_SITE:lab-1}
+  service-key: ${DEVICELENS_SERVICE_KEY:lab-service-key}
+  identity:
+    consumers: 3
+    freshness-days: 30                 # decision ID3: CONFIRMED → STALE after this
+    freshness-by-use:                  # per-use overrides
+      apis: 30
+      campaigns: 30
+      fraud: 90
+    conflict-window-seconds: 60        # different numbers this close together = CONFLICT
+    token-key: ${DEVICELENS_TOKEN_KEY:lab-only-token-key-change-me}
+    lookup:                            # decision ID2: off by default; operator must authorise
+      enabled: ${DEVICELENS_LOOKUP_ENABLED:false}
+      method: SLH                      # SLH | SH | SRI_LCS (passed to the lookup gateway)
+      endpoint: ${DEVICELENS_LOOKUP_URL:}
+      rate-per-second: 20
+      quiet-from-hour: 0               # no lookups 00:00–06:00 local
+      quiet-to-hour: 6
+      home-imsi-prefixes: [ "00101" ]
+      give-up-days: 7
+      retry-minutes: 30
+      timeout-ms: 2000
+

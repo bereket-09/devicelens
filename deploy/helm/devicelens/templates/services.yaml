@@ -1,0 +1,90 @@
+{{- range $name, $s := .Values.services }}
+{{- if $s.enabled }}
+{{- $kind := ternary "StatefulSet" "Deployment" (default false $s.stateful) }}
+---
+apiVersion: apps/v1
+kind: {{ $kind }}
+metadata:
+  name: devicelens-{{ $name }}
+  labels: { app.kubernetes.io/name: devicelens-{{ $name }}, app.kubernetes.io/part-of: devicelens }
+spec:
+  replicas: {{ $s.replicas }}
+  {{- if eq $kind "StatefulSet" }}
+  serviceName: devicelens-{{ $name }}
+  podManagementPolicy: Parallel
+  {{- end }}
+  selector: { matchLabels: { app.kubernetes.io/name: devicelens-{{ $name }} } }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: devicelens-{{ $name }}, app.kubernetes.io/part-of: devicelens }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "{{ $s.port }}", prometheus.io/path: /actuator/prometheus }
+    spec:
+      {{- if $s.hostNetwork }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      terminationGracePeriodSeconds: 40
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001 }
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.global.image.registry }}/{{ $name }}:{{ $.Values.global.image.tag }}"
+          imagePullPolicy: {{ $.Values.global.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: {{ $s.port }} }
+            {{- range $s.extraPorts }}
+            - { name: {{ .name }}, containerPort: {{ .port }} }
+            {{- end }}
+          env:
+            - { name: PORT, value: "{{ $s.port }}" }
+            - { name: DEVICELENS_TENANT, value: "{{ $.Values.global.tenant }}" }
+            - { name: KAFKA_BOOTSTRAP, value: "{{ $.Values.global.kafkaBootstrap }}" }
+            - { name: PG_URL, value: "{{ $.Values.global.postgresUrl }}" }
+            - { name: CH_URL, value: "{{ $.Values.global.clickhouseUrl }}" }
+            - { name: DEVICELENS_IDENTITY_URL, value: "http://devicelens-identity:8440" }
+            - { name: DEVICELENS_INTELLIGENCE_URL, value: "http://devicelens-intelligence:8450" }
+            - { name: DEVICELENS_CAMPAIGNS_URL, value: "http://devicelens-campaigns:8460" }
+            {{- range $k, $v := $s.env }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+          envFrom: [{ secretRef: { name: {{ $.Values.global.secretName }} } }]
+          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: http }, periodSeconds: 5, failureThreshold: 6 }
+          livenessProbe: { httpGet: { path: /actuator/health/liveness, port: http }, initialDelaySeconds: 60, periodSeconds: 10 }
+          resources: {{ toYaml $s.resources | nindent 12 }}
+          {{- if eq $kind "StatefulSet" }}
+          volumeMounts: [{ name: state, mountPath: /state }]
+          {{- end }}
+  {{- if eq $kind "StatefulSet" }}
+  volumeClaimTemplates:
+    - metadata: { name: state }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: {{ $s.storage }} } } }
+  {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devicelens-{{ $name }}
+  labels: { app.kubernetes.io/name: devicelens-{{ $name }} }
+spec:
+  {{- if eq $kind "StatefulSet" }}
+  clusterIP: None
+  {{- end }}
+  selector: { app.kubernetes.io/name: devicelens-{{ $name }} }
+  ports:
+    - { name: http, port: {{ $s.port }}, targetPort: http }
+    {{- range $s.extraPorts }}
+    - { name: {{ .name }}, port: {{ .port }}, targetPort: {{ .name }} }
+    {{- end }}
+{{- end }}
+{{- end }}
+{{- if .Values.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: { name: devicelens-console }
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths: [{ path: /, pathType: Prefix, backend: { service: { name: devicelens-control, port: { number: 8470 } } } }]
+{{- end }}

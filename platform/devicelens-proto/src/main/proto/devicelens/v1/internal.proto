@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package devicelens.v1;
+
+import "devicelens/v1/common.proto";
+import "devicelens/v1/observation.proto";
+
+option java_package = "com.devicelens.proto.v1";
+option java_multiple_files = true;
+
+// Detection Engine internals: re-keyed sightings and per-key state for the IMEI and MSISDN views.
+// Only new pairs and daily keep-alives are re-keyed, never raw traffic (SIZING.md §4).
+
+message PairSighting {
+  string tenant = 1;
+  string imei14 = 2;
+  string tac = 3;
+  string imsi = 4;
+  string msisdn = 5;
+  int64 at_ms = 6;
+  ProvisioningChange provisioning_change = 7;
+  bool roaming = 8;
+  bool keepalive = 9;            // periodic refresh of last-seen, not a new pair
+  SourceAttribution attribution = 10;
+  string observation_id = 11;
+}
+
+message ImsiSeen {
+  string imsi = 1;
+  int64 first_seen_ms = 2;
+  int64 last_seen_ms = 3;
+}
+
+message ImeiState {
+  string tenant = 1;
+  string imei14 = 2;
+  repeated ImsiSeen imsis = 3;   // bounded, newest first
+  int64 shared_alert_ms = 4;
+  int64 simbox_alert_ms = 5;
+}
+
+message MsisdnState {
+  string tenant = 1;
+  string msisdn = 2;
+  string imsi = 3;               // current IMSI
+  int64 since_ms = 4;
+  int64 last_seen_ms = 5;        // last sighting of the current IMSI
+  repeated ImsiSeen history = 6; // previous IMSIs, newest first, bounded
+}

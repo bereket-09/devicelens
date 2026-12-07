@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package devicelens.v1;
+
+import "devicelens/v1/common.proto";
+
+option java_package = "com.devicelens.proto.v1";
+option java_multiple_files = true;
+
+// Which signalling message or feed produced the observation.
+enum ObservationSource {
+  SOURCE_UNSPECIFIED = 0;
+  // MAP (2G/3G)
+  MAP_CHECK_IMEI = 1;
+  MAP_UPDATE_LOCATION = 2;
+  MAP_UPDATE_GPRS_LOCATION = 3;
+  MAP_INSERT_SUBSCRIBER_DATA = 4;
+  MAP_SRI_SM = 5;
+  MAP_SRI = 6;
+  MAP_MO_FORWARD_SM = 7;
+  MAP_MT_FORWARD_SM = 8;
+  CAP_INITIAL_DP = 9;
+  MAP_USSD = 10;
+  MAP_PURGE_MS = 11;
+  // Diameter (4G)
+  S6A_ULR = 20;
+  S6A_ULA = 21;
+  S6A_IDR = 22;
+  S13_ECR = 23;
+  GX_CCR = 24;
+  GY_CCR = 25;
+  OCS_FEED = 26;
+  // 5G and IMS
+  SBI_N5G_EIR = 40;
+  SBI_NUDM_UECM = 41;
+  SBI_NUDM_SDM = 42;
+  SBI_NSMSF_ACTIVATE = 43;
+  SBI_N40 = 44;
+  IMS_REGISTER = 45;
+  // Feeds and records
+  RECORD_FILE = 60;
+  PROVISIONING = 61;
+  PROBE = 62;
+  SIM_OTA = 63;
+  API = 64;
+  LOOKUP = 65;           // on-demand HLR/HSS answer (SLh, Sh, SRI-for-LCS) via the Identity Service
+  // Edge heartbeat: no change, refreshes last-seen and windows
+  HEARTBEAT = 90;
+}
+
+// Provisioning change reported by an operator system (authoritative for SIM swap and recycling).
+enum ProvisioningChange {
+  PROVISIONING_UNSPECIFIED = 0;
+  SIM_REPLACED = 1;
+  NUMBER_ASSIGNED = 2;
+  NUMBER_RELEASED = 3;
+  PORTED_IN = 4;
+  PORTED_OUT = 5;
+  SUBSCRIPTION_CREATED = 6;
+  SUBSCRIPTION_TERMINATED = 7;
+}
+
+// Which identities the message really carried (review finding 2).
+message Completeness {
+  bool has_imsi = 1;
+  bool has_msisdn = 2;
+  bool has_imei = 3;
+  bool has_imeisv = 4;
+  bool has_location = 5;
+}
+
+// Everything else the layer offers (ARCHITECTURE §2.2.1). All optional.
+message ObservationContext {
+  Location location = 1;
+  optional bool roaming = 2;   // set only when the source knows (visited PLMN, VLR); absent = unknown
+  string visited_plmn = 3;
+  string ue_ip = 4;
+  string apn = 5;            // APN / DNN
+  string slice = 6;          // S-NSSAI
+  string time_zone = 7;
+  string user_agent = 8;     // IMS User-Agent
+  string iccid = 9;
+  string charging_characteristics = 10;
+  string qos_class = 11;
+  string rating_group = 12;
+  int64 used_octets = 13;
+  ProvisioningChange provisioning_change = 14;
+  string access_type = 15;   // 3GPP | NON_3GPP | WLAN
+  map<string, string> extra = 50;
+}
+
+// The normalised unit every collector publishes to dmc.obs.raw (key: tenant|IMSI).
+message Observation {
+  string id = 1;              // UUID or deterministic id from the source
+  string tenant = 2;
+  int64 observed_at_ms = 3;   // event time from the message or record
+  int64 received_at_ms = 4;   // when the collector received it
+  ObservationSource source_kind = 5;
+  string imsi = 6;
+  string msisdn = 7;          // E.164 digits, no '+'
+  string imei_raw = 8;        // digits exactly as received (14-16)
+  bool check_digit_present = 9;  // true only where the source guarantees a Luhn digit
+  Rat rat = 10;
+  Completeness completeness = 11;
+  SourceAttribution attribution = 12;
+  ObservationContext context = 13;
+}

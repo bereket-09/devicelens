@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package devicelens.v1;
+
+option java_package = "com.devicelens.proto.v1";
+option java_multiple_files = true;
+
+// Radio access technology the subscriber was seen on.
+enum Rat {
+  RAT_UNSPECIFIED = 0;
+  GERAN = 1;   // 2G
+  UTRAN = 2;   // 3G
+  EUTRAN = 3;  // 4G LTE
+  NR = 4;      // 5G
+  NB_IOT = 5;
+  LTE_M = 6;
+  WLAN = 7;    // Wi-Fi access (VoWiFi, non-3GPP)
+}
+
+// How the collector obtained the message.
+enum CollectionMode {
+  MODE_UNSPECIFIED = 0;
+  PASSIVE = 1;  // tap / probe copy
+  MIRROR = 2;   // STP or DRA forwarded copy
+  INLINE = 3;   // we answered it (EIR Gateway)
+  FEED = 4;     // pushed feed (OCS, provisioning, probe export)
+  BATCH = 5;    // record files
+}
+
+// How a fact is known. Shown next to every value in the console.
+enum Evidence {
+  EVIDENCE_UNSPECIFIED = 0;
+  CONFIRMED = 1;  // GSMA file or operator system of record
+  OBSERVED = 2;   // seen on our network
+  INFERRED = 3;   // third-party specification or rule
+  UNKNOWN = 4;
+}
+
+// Where a fact came from. Carried on every observation and every event (decision D5).
+message SourceAttribution {
+  string collector_id = 1;  // e.g. "col-addis-1"
+  string site = 2;          // e.g. "addis"
+  string adapter = 3;       // map | diameter | ocs-feed | files | provisioning | probe | sbi | sip
+  CollectionMode mode = 4;
+  string link = 5;          // SCTP association, Diameter peer, feed or folder name
+  string peer = 6;          // calling GT or Diameter Origin-Host/Realm
+  string node = 7;          // serving VLR / MSC / SGSN / MME / AMF / PGW identity
+  string interface = 8;     // e.g. "MAP_CHECK_IMEI", "S6A_ULR", "GY_CCR"
+}
+
+message Location {
+  string mcc = 1;
+  string mnc = 2;
+  string area = 3;           // LAC or TAC
+  string cell = 4;           // CI / ECI / NCI
+  string kind = 5;           // CGI | SAI | TAI | ECGI | NCGI | LAI
+  string serving_node = 6;
+  int64 age_seconds = 7;     // age of location when reported, if known
+}

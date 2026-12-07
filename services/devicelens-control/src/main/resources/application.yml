@@ -1,0 +1,74 @@
+# Control Center. Every value can be overridden by environment variables (Spring relaxed binding),
+# e.g. DEVICELENS_TENANT, SPRING_KAFKA_BOOTSTRAP_SERVERS, SPRING_DATASOURCE_URL.
+server:
+  port: ${PORT:8470}
+  shutdown: graceful
+spring:
+  application:
+    name: devicelens-control
+  threads:
+    virtual:
+      enabled: true
+  task:
+    scheduling:
+      pool:
+        size: 4      # webhooks, alerts, reports and sweepers must not wait on each other
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:19092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:15432/devicelens}?currentSchema=control
+    username: ${PG_USER:devicelens}
+    password: ${PG_PASSWORD:devicelens-lab}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    schemas: control
+    create-schemas: true
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  packages-to-scan: com.devicelens
+  info:
+    title: DeviceLens control API
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      service: devicelens-control
+devicelens:
+  allow-default-secrets: ${DEVICELENS_ALLOW_DEFAULT_SECRETS:false}   # lab only: published default secrets
+  tenant: ${DEVICELENS_TENANT:lab}
+  site: ${DEVICELENS_SITE:lab-1}
+  service-key: ${DEVICELENS_SERVICE_KEY:lab-service-key}
+  auth:
+    jwt-secret: ${DEVICELENS_JWT_SECRET:lab-only-jwt-secret-change-me}
+    session-hours: 10
+    # First-start users when the table is empty: user:Display Name:role+role:password;...
+    # Production leaves this empty and creates the first admin with the setup wizard.
+    seed-users: ${DEVICELENS_SEED_USERS:}
+  services:
+    intelligence: ${DEVICELENS_INTELLIGENCE_URL:http://localhost:8450}
+    identity: ${DEVICELENS_IDENTITY_URL:http://localhost:8440}
+    campaigns: ${DEVICELENS_CAMPAIGNS_URL:http://localhost:8460}
+  clickhouse:
+    url: ${CH_URL:http://localhost:18123}
+    user: ${CH_USER:devicelens}
+    password: ${CH_PASSWORD:devicelens-lab}
+  console:
+    dir: ${DEVICELENS_CONSOLE_DIR:../../console/dist}
+

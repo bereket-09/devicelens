@@ -1,0 +1,454 @@
+<title>DeviceLens Console Preview</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: operator console. Sticky top bar with command search and view switch; slim sidebar by
+   operator job; content on a 12-column grid. Data is grouped by lines and space, cards only where
+   a block is an object (device stage, recommendation). Dark-first, light mirrored. */
+:root{
+  --bg:#0a0b0d; --s1:#0e1013; --s2:#13161a; --s3:#191d22; --line:#ffffff0f; --line2:#ffffff1c;
+  --fg:#eceef1; --fg2:#b6bcc6; --mut:#8a919c; --faint:#5f6670;
+  --acc:#5b84ff; --acc2:#8aa6ff; --accw:#5b84ff1a; --accink:#060a14;
+  --ok:#43b48c; --okw:#43b48c1a; --warn:#e2a54c; --warnw:#e2a54c1a; --bad:#ec5d55; --badw:#ec5d551a;
+  --stage1:#1a1f27; --stage2:#0d1015;
+  --f:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; --m:"Geist Mono",ui-monospace,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.16,1,.3,1); color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f5f6f8; --s1:#ffffff; --s2:#f3f4f6; --s3:#eaecf0; --line:#0b12200f; --line2:#0b12201f;
+  --fg:#0d1118; --fg2:#3a424e; --mut:#5d6672; --faint:#8a929d; --acc:#3a5fe0; --acc2:#3a5fe0; --accw:#3a5fe014; --accink:#ffffff;
+  --ok:#1e8a62; --okw:#1e8a6214; --warn:#a96c12; --warnw:#a96c1214; --bad:#c63a32; --badw:#c63a3214;
+  --stage1:#eef0f4; --stage2:#dfe3ea; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f5f6f8; --s1:#ffffff; --s2:#f3f4f6; --s3:#eaecf0; --line:#0b12200f; --line2:#0b12201f;
+  --fg:#0d1118; --fg2:#3a424e; --mut:#5d6672; --faint:#8a929d; --acc:#3a5fe0; --acc2:#3a5fe0; --accw:#3a5fe014; --accink:#ffffff;
+  --ok:#1e8a62; --okw:#1e8a6214; --warn:#a96c12; --warnw:#a96c1214; --bad:#c63a32; --badw:#c63a3214;
+  --stage1:#eef0f4; --stage2:#dfe3ea; color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--f);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px;border-radius:6px}
+.mono{font-family:var(--m);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* shell */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;display:flex;align-items:center;gap:14px;height:56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;min-width:200px}
+.brand b{font:600 14.5px var(--f);letter-spacing:-.01em}
+.env{font:500 10.5px var(--m);letter-spacing:.08em;color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warnw);padding:3px 7px;border-radius:5px}
+.cmd{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:9px;background:var(--s2);border:1px solid var(--line2);color:var(--mut)}
+.cmd input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--fg);font:500 13.5px var(--m)}
+.kbd{font:500 11px var(--m);color:var(--faint);border:1px solid var(--line2);border-radius:5px;padding:1px 6px}
+.switch{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--s2);border:1px solid var(--line)}
+.switch a{font:500 13px var(--f);color:var(--mut);text-decoration:none;padding:6px 12px;border-radius:7px;transition:background .25s var(--ease),color .25s}
+.switch a[aria-current="page"]{background:var(--s1);color:var(--fg);box-shadow:0 1px 0 var(--line2),0 1px 8px #0000002a}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 11.5px var(--f);background:linear-gradient(135deg,#2c3a5c,#1b2234);color:#c9d4ff}
+.layout{display:grid;grid-template-columns:216px minmax(0,1fr)}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}.side{display:none}.brand{min-width:0}.brand b{display:none}}
+@media (max-width:640px){.switch,.who .kbd,.env{display:none}}
+.side{position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto;padding:16px 10px;border-right:1px solid var(--line)}
+.grp{font:500 10.5px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px}
+.nv{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:7px;border:0;background:none;color:var(--mut);font:500 13.5px var(--f);text-decoration:none;cursor:pointer}
+.nv svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6}
+.nv:hover{background:var(--s2);color:var(--fg)} .nv[aria-current="page"]{background:var(--accw);color:var(--fg)}
+.nv[aria-disabled="true"]{opacity:.5;pointer-events:none}
+main{min-width:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:22px 80px}
+.wrap{max-width:1240px;margin:0 auto}
+
+/* type + atoms */
+.eyebrow{font:500 11px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+h1{font:600 26px/1.15 var(--f);letter-spacing:-.025em;margin:6px 0 0}
+h2{font:600 15px/1.3 var(--f);letter-spacing:-.01em;margin:0}
+.sub{color:var(--mut);font-size:13.5px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font:500 12px var(--f);color:var(--fg2);background:var(--s2);border:1px solid var(--line)}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.chip.ok i{background:var(--ok)} .chip.warn i{background:var(--warn)} .chip.acc{color:var(--acc2);background:var(--accw);border-color:transparent} .chip.acc i{background:var(--acc2)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:8px;border:1px solid var(--line2);background:var(--s1);color:var(--fg);font:500 13px var(--f);cursor:pointer;transition:transform .15s var(--ease),background .2s}
+.btn:hover{background:var(--s2)} .btn:active{transform:translateY(1px) scale(.99)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)} .btn.pri:hover{filter:brightness(1.07)}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7}
+.sec{margin-top:34px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:14px}
+.live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.rise{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 60ms)}
+@keyframes rise{from{opacity:.6;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* page header */
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.crumbs{font:500 12.5px var(--f);color:var(--faint)} .crumbs b{color:var(--mut);font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* identity triplet */
+.trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;position:relative;margin-top:22px}
+.node{position:relative;padding:16px 18px 16px 18px}
+.node+.node{border-left:1px solid var(--line)}
+.node .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--s2);border:1px solid var(--line);margin-bottom:12px}
+.node .ic svg{width:16px;height:16px;stroke:var(--fg2);fill:none;stroke-width:1.6}
+.node .lb{font:500 11px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.node .val{font:500 17px var(--m);letter-spacing:-.01em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .meta{margin-top:8px;color:var(--mut);font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+.link{position:absolute;top:30px;left:calc(100% - 9px);width:18px;height:18px;border-radius:50%;background:var(--s1);border:1px solid var(--line2);display:grid;place-items:center;z-index:2}
+.link svg{width:10px;height:10px;stroke:var(--ok);stroke-width:2.2;fill:none}
+@media (max-width:820px){.trip{grid-template-columns:minmax(0,1fr)}.node+.node{border-left:0;border-top:1px solid var(--line)}.link{display:none}}
+
+/* hero grid */
+.g{display:grid;gap:16px}
+.g-hero{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+@media (max-width:1060px){.g-hero{grid-template-columns:minmax(0,1fr)}}
+.stage{display:grid;grid-template-columns:240px minmax(0,1fr);gap:0;overflow:hidden}
+@media (max-width:640px){.stage{grid-template-columns:minmax(0,1fr)}}
+.stage-img{position:relative;display:grid;place-items:center;padding:22px 0 18px;background:radial-gradient(120% 90% at 50% 18%,var(--stage1),var(--stage2));border-right:1px solid var(--line);min-height:340px}
+@media (max-width:640px){.stage-img{border-right:0;border-bottom:1px solid var(--line)}}
+.phone{position:relative;width:min(200px,74%);filter:drop-shadow(0 26px 28px #00000055) drop-shadow(0 4px 6px #0000003a);transition:transform .6s var(--ease)}
+.stage-img:hover .phone{transform:translateY(-4px) rotate(-.6deg)}
+.phone img{display:block;width:100%;height:auto}
+.screen{position:absolute;left:5.2%;right:5.3%;top:2.6%;bottom:4.2%;border-radius:7% / 3.6%;overflow:hidden;
+  background:radial-gradient(90% 60% at 20% 15%,#9fd0c3 0%,transparent 60%),radial-gradient(80% 70% at 85% 80%,#4d6fe0 0%,transparent 65%),linear-gradient(160deg,#2c4b6e,#162238 60%,#0f1626)}
+.screen::after{content:"";position:absolute;left:50%;top:1.1%;width:7.5%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:#05070b}
+.screen .clk{position:absolute;left:0;right:0;top:22%;text-align:center;color:#f2f6ff;font:300 clamp(18px,3.4vw,28px)/1 var(--f);letter-spacing:-.02em;text-shadow:0 1px 8px #0006}
+.screen .dt{position:absolute;left:0;right:0;top:calc(22% + 32px);text-align:center;color:#dbe5ffcc;font:500 9px var(--f)}
+.credit{position:absolute;left:12px;bottom:8px;right:12px;font:400 10px/1.3 var(--f);color:var(--faint)}
+.stage-body{padding:20px 22px;min-width:0}
+.stage-body .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stage-body .facts>div:nth-child(3){padding-left:0;border-left:0}
+.stage-body .facts>div:nth-child(n+3){border-top:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 4px;border-top:1px solid var(--line)}
+.facts>div{padding:12px 12px 4px 0} .facts>div+div{padding-left:12px;border-left:1px solid var(--line)}
+.facts b{display:block;font:600 16px var(--f);letter-spacing:-.01em} .facts span{font-size:12px;color:var(--mut)}
+@media (max-width:560px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts>div:nth-child(3){padding-left:0;border-left:0}}
+.cap{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:14px}
+.cell{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--s2)}
+.cell b{display:block;font:600 12.5px var(--f)} .cell small{font:500 10.5px var(--m);color:var(--faint);letter-spacing:.04em}
+.cell.c-conf{border-color:color-mix(in srgb,var(--ok) 40%,transparent)} .cell.c-conf small{color:var(--ok)}
+.cell.c-obs{border-color:color-mix(in srgb,var(--acc2) 45%,transparent)} .cell.c-obs small{color:var(--acc2)}
+.cell.c-no{opacity:.55} .cell.c-gap{border-style:dashed;border-color:color-mix(in srgb,var(--warn) 55%,transparent)} .cell.c-gap small{color:var(--warn)}
+
+/* side panels */
+.rec{padding:18px 20px;border-radius:14px;background:linear-gradient(180deg,var(--accw),transparent 70%),var(--s1);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.rec h2{font-size:16px;margin:8px 0 6px} .rec p{margin:0 0 14px;color:var(--fg2);font-size:13.5px;max-width:52ch}
+.reason{display:grid;gap:6px;margin:0 0 16px;padding:0;list-style:none}
+.reason li{display:flex;gap:9px;font-size:13px;color:var(--fg2)} .reason svg{flex:none;width:15px;height:15px;margin-top:2px;stroke:var(--ok);fill:none;stroke-width:2}
+.risk{padding:16px 20px;display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:center}
+.risk ul{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:12.5px;color:var(--mut)}
+.risk li{display:flex;justify-content:space-between;gap:8px} .risk li b{font-weight:500;color:var(--fg2)}
+
+/* lifeline */
+.life{padding:16px 18px 10px;overflow-x:auto}
+.life svg{display:block;min-width:820px;width:100%;height:auto}
+.life .lane{font:500 10.5px var(--m);letter-spacing:.1em;fill:var(--faint)}
+.life .seg{fill:var(--s3);stroke:var(--line2)} .life .seg.cur{fill:var(--accw);stroke:color-mix(in srgb,var(--acc2) 60%,transparent)}
+.life .segt{font:500 11.5px var(--f);fill:var(--fg2)} .life .segt.cur{fill:var(--fg)}
+.life .tick{font:400 10.5px var(--m);fill:var(--faint)} .life .grid{stroke:var(--line)}
+.life .ev{cursor:pointer} .life .ev circle{fill:var(--s1);stroke:var(--acc2);stroke-width:2;transition:r .2s}
+.life .ev:hover circle{r:7} .life .evt{font:500 10.5px var(--m);fill:var(--mut);letter-spacing:.03em}
+.life .rat{opacity:.9}
+.tip{position:fixed;z-index:50;pointer-events:none;max-width:280px;padding:10px 12px;border-radius:10px;background:var(--s3);border:1px solid var(--line2);box-shadow:0 12px 30px #0000004d;font-size:12.5px;color:var(--fg2);opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.tip.on{opacity:1;transform:none} .tip b{display:block;color:var(--fg);font:600 12.5px var(--m);margin-bottom:3px}
+
+/* lower grid */
+.g-3{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:1060px){.g-3{grid-template-columns:minmax(0,1fr)}}
+.blk{padding:16px 18px}
+.blk h3{font:500 11px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:0 0 12px;display:flex;justify-content:space-between}
+.bars{display:flex;align-items:flex-end;gap:3px;height:64px}
+.bars i{flex:1;border-radius:2px;background:color-mix(in srgb,var(--acc2) 55%,transparent);min-height:3px;transition:background .2s}
+.bars i:hover{background:var(--acc2)}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--s3);margin:4px 0 12px}
+.stack i{display:block;height:100%}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:12.5px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:7px} .legend em{width:8px;height:8px;border-radius:2px;display:inline-block}
+.legend b{margin-left:auto;font:500 12px var(--m);color:var(--fg2)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--fg2)}
+.list li:last-child{border-bottom:0} .list li span:last-child{color:var(--mut);font:500 12px var(--m)}
+
+/* device view */
+.dhero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);overflow:hidden}
+@media (max-width:900px){.dhero{grid-template-columns:minmax(0,1fr)}}
+.dhero .stage-img{min-height:460px}
+.dhero .phone{width:min(290px,70%)}
+.dbody{padding:26px 28px}
+.codes{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.codes span{font:500 11.5px var(--m);color:var(--mut);background:var(--s2);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mut);margin-top:18px}
+.legend2 span{display:flex;align-items:center;gap:6px} .legend2 em{width:9px;height:9px;border-radius:3px;border:1.5px solid}
+.matrix{width:100%;border-collapse:collapse;font-size:13.5px}
+.matrix td{padding:11px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.matrix tr:last-child td{border-bottom:0}
+.matrix td:first-child{color:var(--faint);font:500 11px var(--m);letter-spacing:.1em;text-transform:uppercase;width:130px}
+.matrix .items{display:flex;flex-wrap:wrap;gap:6px}
+.ev-b{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:7px;font:500 12.5px var(--f);border:1px solid var(--line2);color:var(--fg2)}
+.ev-b em{width:7px;height:7px;border-radius:50%}
+.ev-conf{border-color:color-mix(in srgb,var(--ok) 45%,transparent)} .ev-conf em{background:var(--ok)}
+.ev-obs{border-color:color-mix(in srgb,var(--acc2) 50%,transparent)} .ev-obs em{background:var(--acc2)}
+.ev-spec em{background:var(--fg2);opacity:.6} .ev-unk{color:var(--faint);border-style:dashed} .ev-unk em{background:transparent;border:1.5px solid var(--faint)}
+.bandchart{padding:18px 18px 8px;overflow-x:auto}
+.bandchart svg{display:block;width:100%;min-width:760px;height:auto}
+.bandchart .ax{stroke:var(--line2)} .bandchart .tk{font:400 10.5px var(--m);fill:var(--faint)}
+.bandchart .b rect{fill:color-mix(in srgb,var(--fg2) 22%,transparent);stroke:color-mix(in srgb,var(--fg2) 35%,transparent)}
+.bandchart .b text{font:600 11px var(--m);fill:var(--fg2)}
+.bandchart .b.ours rect{fill:color-mix(in srgb,var(--ok) 30%,transparent);stroke:var(--ok)} .bandchart .b.ours text{fill:var(--ok)}
+.bandchart .grp{font:500 10.5px var(--m);letter-spacing:.1em;fill:var(--faint)}
+.specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 34px}
+@media (max-width:820px){.specs{grid-template-columns:minmax(0,1fr)}}
+.sg{padding:4px 0 10px}
+.sg h4{font:500 11px var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:14px 0 4px}
+.sg dl{display:grid;grid-template-columns:132px minmax(0,1fr);margin:0}
+.sg dt,.sg dd{padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.sg dt{color:var(--mut)} .sg dd{margin:0;color:var(--fg);min-width:0}
+.src{width:100%;border-collapse:collapse;font-size:13px}
+.src th{font:500 10.5px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line2)}
+.src td{padding:10px;border-bottom:1px solid var(--line);color:var(--fg2);vertical-align:top}
+.src tr:last-child td{border-bottom:0}
+.tbl{overflow-x:auto}
+.foot{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--faint);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+</style>
+
+<header class="top">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--acc)"/><circle cx="19" cy="19" r="9.5" fill="none" stroke="var(--accink)" stroke-width="2.6"/><circle cx="19" cy="19" r="3.4" fill="var(--accink)"/><path d="M26 26l6 6" stroke="var(--accink)" stroke-width="2.8" stroke-linecap="round"/></svg><b>DeviceLens</b><span class="env">LAB</span></div>
+  <label class="cmd" for="q"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" value="+999 911 042 117" aria-label="Search by MSISDN, IMSI, IMEI or ICCID"><span class="kbd">⌘K</span></label>
+  <nav class="switch" aria-label="View"><a href="#subscriber" data-v="subscriber">Subscriber</a><a href="#device" data-v="device">Device</a></nav>
+  <div class="who"><span class="kbd">Addis MVNO</span><span class="av" title="Mekdes Tadesse">MT</span></div>
+</header>
+
+<div class="layout">
+  <aside class="side" aria-label="Sections">
+    <div class="grp">Operate</div>
+    <a class="nv" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Live activity</a>
+    <a class="nv" href="#subscriber" data-v="subscriber"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Subscribers</a>
+    <a class="nv" href="#device" data-v="device"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Devices</a>
+    <a class="nv" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7z"/></svg>Fraud &amp; EIR</a>
+    <div class="grp">Insights</div>
+    <a class="nv" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Device landscape</a>
+    <a class="nv" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="12" r="1"/></svg>Network readiness</a>
+    <div class="grp">Engage</div>
+    <a class="nv" aria-disabled="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="15" r="5"/></svg>Segments</a>
+    <a class="nv" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M3 11l16-7v16L3 13z"/><path d="M7 13v5"/></svg>Campaigns</a>
+    <div class="grp">Configure</div>
+    <a class="nv" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Data sources</a>
+    <a class="nv" aria-disabled="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Device catalog</a>
+  </aside>
+
+  <main><div class="wrap">
+
+  <!-- ============ SUBSCRIBER ============ -->
+  <section id="v-subscriber">
+    <div class="ph rise">
+      <div><div class="crumbs">Subscribers <b>/ Lab MVNO</b></div><h1 class="mono">+999 911 042 117</h1>
+        <div class="row" style="margin-top:10px"><span class="chip ok"><i></i>Binding confirmed</span><span class="chip"><i></i>Home network</span><span class="chip"><i></i>Prepaid · data + voice</span><span class="chip acc"><i></i>Upgraded device 14 days ago</span></div></div>
+      <div class="row"><button class="btn"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7z"/></svg>Grey-list device</button><button class="btn pri"><svg viewBox="0 0 24 24"><path d="M3 11l16-7v16L3 13z"/></svg>Add to campaign</button></div>
+    </div>
+
+    <div class="panel trip rise" style="--i:1" aria-label="Identity triplet">
+      <div class="node"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><rect x="9.5" y="11" width="6" height="6" rx="1"/></svg></div>
+        <div class="lb">SIM · IMSI</div><div class="val mono">001 01 0000042117</div>
+        <div class="meta"><span>ICCID 8925 1010 0000 4211 7</span><span>Since 3 Jun 2021 · provisioning feed</span></div>
+        <span class="link" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.6 9.5 3.6"/></svg></span></div>
+      <div class="node"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></div>
+        <div class="lb">Number · MSISDN</div><div class="val mono">+999 911 042 117</div>
+        <div class="meta"><span>Confirmed 08:14 today · S6a ULA</span><span>Confidence high · 3 sources agree</span></div>
+        <span class="link" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.6 9.5 3.6"/></svg></span></div>
+      <div class="node"><div class="ic"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div>
+        <div class="lb">Device · IMEI</div><div class="val mono">35947319 41 2276 ·</div>
+        <div class="meta"><span>Galaxy A34 5G · TAC 35947319</span><span>Since 2 Nov 2026 · S6a Terminal-Information</span></div></div>
+    </div>
+
+    <div class="g g-hero sec" style="margin-top:16px">
+      <div class="panel stage rise" style="--i:2">
+        <div class="stage-img"><div class="phone"><svg role="img" aria-label="Generic smartphone outline" viewBox="0 0 120 220" width="120" height="220"><rect x="6" y="4" width="108" height="212" rx="16" fill="none" stroke="currentColor" stroke-width="3"/><rect x="16" y="22" width="88" height="170" rx="4" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/><circle cx="60" cy="204" r="5" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+          <div class="credit">Illustration: generic device outline; add licensed device images per deployment</div></div>
+        <div class="stage-body">
+          <div class="eyebrow">Current device</div>
+          <h2 style="font-size:20px;margin-top:6px">Samsung Galaxy A34 5G</h2>
+          <div class="sub">Smartphone · Android 13, One UI 5.1 · released Mar 2023 · SM-A346B</div>
+          <div class="facts"><div><b>Dimensity 1080</b><span>chipset</span></div><div><b>6.6″ 120 Hz</b><span>Super AMOLED</span></div><div><b>5,000 mAh</b><span>25 W charging</span></div><div><b>48 MP</b><span>OIS main camera</span></div></div>
+          <div class="cap" aria-label="Capabilities">
+            <div class="cell c-obs"><b>LTE</b><small>OBSERVED</small></div>
+            <div class="cell c-obs"><b>VoLTE</b><small>OBSERVED</small></div>
+            <div class="cell c-gap"><b>5G NR</b><small>CAPABLE · UNUSED</small></div>
+            <div class="cell c-conf"><b>Band n78</b><small>OUR 5G BAND</small></div>
+            <div class="cell"><b>Wi-Fi 5</b><small>SPEC</small></div>
+            <div class="cell"><b>NFC</b><small>SPEC</small></div>
+            <div class="cell"><b>Dual SIM</b><small>SPEC</small></div>
+            <div class="cell c-no"><b>eSIM</b><small>UNKNOWN</small></div>
+          </div>
+          <div class="row" style="margin-top:16px"><a class="btn" href="#device">Open device page<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+        </div>
+      </div>
+      <div class="g" style="align-content:start">
+        <div class="rec rise" style="--i:3">
+          <span class="chip acc"><i></i>Next best action</span>
+          <h2>Offer 5G activation</h2>
+          <p>This phone supports n78, the band our 5G runs on, but the subscriber has stayed on LTE since switching phones 14 days ago.</p>
+          <ul class="reason">
+            <li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Device: 5G NR with n78 (catalog spec)</li>
+            <li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Network: 0 registrations on 5G SA or NSA in 14 days</li>
+            <li><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Consent: marketing SMS allowed · not contacted this week</li>
+          </ul>
+          <div class="row"><button class="btn pri">Add to “5G-capable, never on 5G”</button><button class="btn">Push network settings</button></div>
+        </div>
+        <div class="panel risk rise" style="--i:4">
+          <svg viewBox="0 0 88 88" width="88" height="88" role="img" aria-label="Risk score 12 of 100, low"><circle cx="44" cy="44" r="36" fill="none" stroke="var(--s3)" stroke-width="8"/><circle cx="44" cy="44" r="36" fill="none" stroke="var(--ok)" stroke-width="8" stroke-linecap="round" stroke-dasharray="27.1 226.2" transform="rotate(-90 44 44)"/><text x="44" y="44" text-anchor="middle" font-family="Geist" font-weight="600" font-size="22" fill="var(--fg)">12</text><text x="44" y="60" text-anchor="middle" font-family="Geist Mono" font-size="9" fill="var(--faint)">LOW RISK</text></svg>
+          <ul><li>SIM swap <b>none in 5 yrs</b></li><li>Device changes <b>1 in 12 mo</b></li><li>SIMs on this device <b>1</b></li><li>Roaming <b>home only</b></li></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec rise" style="--i:5">
+      <div class="sec-h"><h2>Lifeline</h2><span class="sub">Every change, with where it was seen</span></div>
+      <div class="panel life"><svg id="life" viewBox="0 0 1000 250" role="img" aria-label="History of the SIM, number, device and network use from 2021 to 2026"></svg></div>
+    </div>
+
+    <div class="g g-3 sec">
+      <div class="panel blk rise" style="--i:6"><h3><span>Activity · 30 days</span><span class="mono">1,284 obs</span></h3>
+        <div class="bars" id="act" aria-label="Observations per day for 30 days"></div>
+        <div class="row" style="justify-content:space-between;margin-top:8px;font:500 11px var(--m);color:var(--faint)"><span>17 Oct</span><span>Today</span></div></div>
+      <div class="panel blk rise" style="--i:7"><h3><span>Network use · 30 days</span><span class="mono">by RAT</span></h3>
+        <div class="stack"><i style="width:.6%;background:#8a919c"></i><i style="width:2.3%;background:#c7a35b"></i><i style="width:97.1%;background:var(--acc2)"></i></div>
+        <div class="legend"><span><em style="background:#8a919c"></em>2G<b>0.6%</b></span><span><em style="background:#c7a35b"></em>3G<b>2.3%</b></span><span><em style="background:var(--acc2)"></em>LTE<b>97.1%</b></span><span><em style="background:var(--ok)"></em>5G<b>0.0%</b></span></div></div>
+      <div class="panel blk rise" style="--i:8"><h3><span>Where · 30 days</span><span class="mono">4 cells</span></h3>
+        <ul class="list"><li><span>Addis Ababa · Bole</span><span>71.4%</span></li><li><span>Addis Ababa · Kirkos</span><span>19.8%</span></li><li><span>Adama · Central</span><span>6.3%</span></li><li><span>Adama · Bole Road</span><span>2.5%</span></li></ul></div>
+    </div>
+  </section>
+
+  <!-- ============ DEVICE ============ -->
+  <section id="v-device" hidden>
+    <div class="ph rise"><div><div class="crumbs">Devices <b>/ Samsung</b></div><h1>Galaxy A34 5G</h1>
+      <div class="row" style="margin-top:10px"><span class="chip"><i></i>Smartphone</span><span class="chip"><i></i>103 TACs</span><span class="chip ok"><i></i>Supports our 5G band</span><span class="chip warn"><i></i>1 source conflict</span></div></div>
+      <div class="row"><button class="btn">Build segment from model</button><button class="btn">Add to blocklist</button></div></div>
+
+    <div class="panel dhero sec rise" style="margin-top:18px;--i:1">
+      <div class="stage-img"><div class="phone"><svg role="img" aria-label="Generic smartphone outline" viewBox="0 0 120 220" width="120" height="220"><rect x="6" y="4" width="108" height="212" rx="16" fill="none" stroke="currentColor" stroke-width="3"/><rect x="16" y="22" width="88" height="170" rx="4" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/><circle cx="60" cy="204" r="5" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+        <div class="credit">Illustration: generic device outline; add licensed device images per deployment</div></div>
+      <div class="dbody">
+        <div class="eyebrow">Samsung · released 25 Mar 2023</div>
+        <h2 style="font-size:24px;letter-spacing:-.02em;margin-top:6px">Galaxy A34 5G</h2>
+        <div class="codes"><span>SM-A346B</span><span>SM-A346E</span><span>SM-A346M</span><span>SM-A346N</span><span>SM-A3460</span><span>codename a34x</span></div>
+        <div class="facts" style="margin-top:20px"><div><b>Dimensity 1080</b><span>2×A78 + 6×A55</span></div><div><b>6.6″ 120 Hz</b><span>1080 × 2340 AMOLED</span></div><div><b>5,000 mAh</b><span>25 W wired</span></div><div><b>IP67</b><span>161.3 × 78.1 × 8.2 mm</span></div></div>
+        <div class="facts"><div><b>6 / 8 GB</b><span>RAM</span></div><div><b>128 / 256 GB</b><span>storage + microSD</span></div><div><b>48 + 8 + 5</b><span>MP rear · 13 front</span></div><div><b>199 g</b><span>4 colours</span></div></div>
+        <div class="legend2"><span><em style="border-color:var(--ok);background:var(--okw)"></em>Confirmed (GSMA)</span><span><em style="border-color:var(--acc2);background:var(--accw)"></em>Observed on our network</span><span><em style="border-color:var(--fg2)"></em>Specification</span><span><em style="border-color:var(--faint);border-style:dashed"></em>Unknown</span></div>
+      </div>
+    </div>
+
+    <div class="g g-hero sec">
+      <div class="rise" style="--i:2"><div class="sec-h"><h2>Capabilities</h2><span class="sub">Each value shows how we know it</span></div>
+        <div class="panel blk"><table class="matrix"><tbody>
+          <tr><td>Radio</td><td><div class="items"><span class="ev-b ev-spec"><em></em>GSM</span><span class="ev-b ev-obs"><em></em>UMTS</span><span class="ev-b ev-obs"><em></em>LTE</span><span class="ev-b ev-spec"><em></em>5G NR (NSA/SA)</span></div></td></tr>
+          <tr><td>Voice</td><td><div class="items"><span class="ev-b ev-obs"><em></em>VoLTE</span><span class="ev-b ev-unk"><em></em>VoNR</span><span class="ev-b ev-unk"><em></em>VoWiFi</span></div></td></tr>
+          <tr><td>Wireless</td><td><div class="items"><span class="ev-b ev-spec"><em></em>Wi-Fi 5 (ac) 2.4 + 5 GHz</span><span class="ev-b ev-spec"><em></em>Bluetooth 5.3</span><span class="ev-b ev-spec"><em></em>NFC</span></div></td></tr>
+          <tr><td>SIM</td><td><div class="items"><span class="ev-b ev-spec"><em></em>Dual nano SIM (hybrid)</span><span class="ev-b ev-unk"><em></em>eSIM</span></div></td></tr>
+          <tr><td>Positioning</td><td><div class="items"><span class="ev-b ev-spec"><em></em>GPS</span><span class="ev-b ev-spec"><em></em>GLONASS</span><span class="ev-b ev-spec"><em></em>Galileo</span><span class="ev-b ev-spec"><em></em>BeiDou</span></div></td></tr>
+        </tbody></table></div></div>
+      <div class="rise" style="--i:3"><div class="sec-h"><h2>On our network</h2><span class="sub">Lab sample</span></div>
+        <div class="panel blk">
+          <div class="facts" style="border-top:0;margin-top:0"><div><b>317</b><span>subscribers</span></div><div><b>+18.6%</b><span>in 90 days</span></div><div><b>41.3%</b><span>used 5G</span></div><div><b>0</b><span>fraud events</span></div></div>
+          <h3 style="margin-top:18px"><span>Subscribers on this model · 26 weeks</span></h3>
+          <svg viewBox="0 0 300 70" width="100%" height="70" role="img" aria-label="Subscribers on this model rose from 241 to 317 over 26 weeks"><path id="spk-area" fill="var(--accw)"/><path id="spk" fill="none" stroke="var(--acc2)" stroke-width="2" stroke-linejoin="round"/><circle id="spk-dot" r="3.5" fill="var(--acc2)"/></svg>
+        </div></div>
+    </div>
+
+    <div class="sec rise" style="--i:4"><div class="sec-h"><h2>5G NR bands</h2><span class="sub">Placed on the frequency axis · our band n78 highlighted</span></div>
+      <div class="panel bandchart"><svg id="bands" viewBox="0 0 1000 150" role="img" aria-label="Eleven NR bands from n28 at 700 MHz to n78 at 3.5 GHz; n78 is the operator's 5G band"></svg></div></div>
+
+    <div class="sec rise" style="--i:5"><div class="sec-h"><h2>Specifications</h2><span class="sub">Specification source: TechAPI · replaced by the GSMA file in production</span></div>
+      <div class="panel blk"><div class="specs">
+        <div class="sg"><h4>Platform</h4><dl><dt>Chipset</dt><dd>MediaTek Dimensity 1080 (6 nm)</dd><dt>CPU</dt><dd>2 × Cortex-A78 2.6 GHz + 6 × Cortex-A55 2.0 GHz</dd><dt>GPU</dt><dd>Mali-G68 MC4</dd><dt>Memory</dt><dd>6 / 8 GB RAM · 128 / 256 GB · microSD up to 1 TB</dd><dt>Software</dt><dd>Android 13, One UI 5.1 at launch</dd></dl>
+          <h4>Battery</h4><dl><dt>Capacity</dt><dd>5,000 mAh Li-Po, non-removable</dd><dt>Charging</dt><dd>25 W wired</dd></dl></div>
+        <div class="sg"><h4>Display</h4><dl><dt>Panel</dt><dd>Super AMOLED, 120 Hz</dd><dt>Size</dt><dd>6.6″, 20:9, ~84.9% screen-to-body</dd><dt>Resolution</dt><dd>1080 × 2340, ~390 ppi</dd></dl>
+          <h4>Camera</h4><dl><dt>Rear</dt><dd>48 MP f/1.8 OIS · 8 MP f/2.2 ultra-wide · 5 MP macro</dd><dt>Front</dt><dd>13 MP f/2.2</dd><dt>Video</dt><dd>4K 30 fps · 720p 480 fps slow motion</dd></dl>
+          <h4>Body</h4><dl><dt>Size</dt><dd>161.3 × 78.1 × 8.2 mm · 199 g</dd><dt>Protection</dt><dd>IP67 · in-display fingerprint</dd><dt>Colours</dt><dd>Lime, Graphite, Violet, Silver</dd></dl></div>
+      </div></div></div>
+
+    <div class="sec rise" style="--i:6"><div class="sec-h"><h2>Sources</h2><span class="sub">Where every fact came from</span></div>
+      <div class="panel tbl"><table class="src"><thead><tr><th>Fact</th><th>Value</th><th>Source</th><th>Evidence</th></tr></thead><tbody>
+        <tr><td>TAC → model</td><td class="mono">35947319 → Galaxy A34 5G, SM-A346B</td><td>Open TAC database</td><td><span class="ev-b ev-spec"><em></em>Lab</span></td></tr>
+        <tr><td>Specifications, NR bands</td><td>see above</td><td>TechAPI · samsung-galaxy-a34-5g</td><td><span class="ev-b ev-spec"><em></em>Specification</span></td></tr>
+        <tr><td>Chipset</td><td>Dimensity 1080 · second record says Exynos 1380</td><td>Two TechAPI records disagree</td><td><span class="ev-b" style="border-color:var(--warn);color:var(--warn)"><em style="background:var(--warn)"></em>Review</span></td></tr>
+        <tr><td>LTE, VoLTE in use</td><td>yes</td><td>S6a ULR · IMS registration</td><td><span class="ev-b ev-obs"><em></em>Observed</span></td></tr>
+        <tr><td>Product render</td><td>Generic device outline</td><td>DeviceLens illustration</td><td><span class="ev-b ev-spec"><em></em>Lab</span></td></tr>
+        <tr><td>Everything above</td><td>—</td><td>Operator GSMA file</td><td><span class="ev-b ev-conf"><em></em>Confirmed on load</span></td></tr>
+      </tbody></table></div></div>
+  </section>
+
+  <div class="foot"><span>LAB PREVIEW · specifications TechAPI · TAC open database · legacy GSMA bands · subscriber synthetic</span><span>DeviceLens · A Roha Labs product</span></div>
+  </div></main>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+(function(){
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+
+/* routing */
+function route(){const v=(location.hash||"#subscriber").slice(1)==="device"?"device":"subscriber";
+  document.getElementById("v-subscriber").hidden=v!=="subscriber";document.getElementById("v-device").hidden=v!=="device";
+  document.querySelectorAll("[data-v]").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  document.getElementById("q").value=v==="device"?"TAC 35947319":"+999 911 042 117";
+  document.querySelectorAll(".rise").forEach(el=>{el.style.animation="none";void el.offsetWidth;el.style.animation=""});}
+addEventListener("hashchange",()=>{route();scrollTo(0,0)});route();
+addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();document.getElementById("q").select()}});
+
+/* tooltip */
+const tip=document.getElementById("tip");
+function showTip(e,html){tip.innerHTML=html;tip.classList.add("on");const x=Math.min(innerWidth-300,e.clientX+14),y=e.clientY+14;tip.style.left=x+"px";tip.style.top=y+"px"}
+function hideTip(){tip.classList.remove("on")}
+
+/* lifeline */
+(function(){const svg=document.getElementById("life");const x0=118,x1=985;const t0=Date.UTC(2021,4,1),t1=Date.UTC(2026,11,1);
+  const X=d=>x0+(x1-x0)*(Date.UTC(d[0],d[1]-1,d[2]||1)-t0)/(t1-t0);
+  for(let y=2022;y<=2026;y++){const x=X([y,1]);mk("line",{class:"grid",x1:x,x2:x,y1:30,y2:226},svg);mk("text",{class:"tick",x:x+4,y:242},svg).textContent=y}
+  const lanes=[["SIM",62],["NUMBER",104],["DEVICE",146],["NETWORK",188]];lanes.forEach(l=>mk("text",{class:"lane",x:0,y:l[1]+4},svg).textContent=l[0]);
+  const segs=[[0,[2021,6,3],[2026,11,16],"IMSI 001 01 0000042117 · ICCID …4211 7",true],[1,[2021,6,3],[2026,11,16],"+999 911 042 117",true],
+    [2,[2021,6,3],[2022,4,20],"No device seen",false,1],[2,[2022,4,20],[2026,11,2],"Tecno Spark 8C · LTE",false],[2,[2026,11,2],[2026,11,16],"A34 5G",true]];
+  segs.forEach(s=>{const y=lanes[s[0]][1],a=X(s[1]),b=X(s[2]);mk("rect",{class:"seg"+(s[4]?" cur":""),x:a,y:y-13,width:Math.max(4,b-a),height:26,rx:6,"stroke-dasharray":s[5]?"4 4":"0"},svg);
+    if(b-a>60){mk("text",{class:"segt"+(s[4]?" cur":""),x:a+10,y:y+4},svg).textContent=s[3]}});
+  // network lane: share of observations by RAT, one continuous band per half-year (sample)
+  const halves=[];for(let yy=2021,mm=7;yy<2027;){const a2=X([yy,mm]);mm+=6;if(mm>12){mm-=12;yy++}halves.push([a2,Math.min(X([yy,mm]),x1),yy])}
+  const yN=lanes[3][1];halves.forEach(([a2,b2,yy],i)=>{const share=yy<=2022?(i===0?[.15,.85,0]:[.06,.34,.6]):[.01,.03,.96];let off=0;
+    [["#8a919c",share[0]],["#c7a35b",share[1]],["var(--acc2)",share[2]]].forEach(([c,f])=>{if(f>0)mk("rect",{class:"rat",x:a2,y:yN-9+off*18,width:b2-a2+.5,height:18*f,fill:c},svg);off+=f})});
+  mk("rect",{x:X([2021,6,3]),y:yN-9,width:x1-X([2021,6,3]),height:18,rx:4,fill:"none",stroke:"var(--line2)"},svg);
+  const ev=[[[2021,6,3],62,"NEW_SUBSCRIBER","SIM activated · provisioning feed (SIM inventory)"],
+    [[2022,4,20],146,"DEVICE_CHANGE","First device: Tecno Spark 8C (TAC 35963387) · MAP UpdateLocation via VLR addis-2"],
+    [[2025,3,14],146,"SOFTWARE_UPDATE","Tecno Spark 8C software 02 → 05 · Gy CCR via OCS feed"],
+    [[2026,11,2],146,"DEVICE_CHANGE · UPGRADE","Tecno Spark 8C → Galaxy A34 5G · S6a ULR · MME addis-1 · collector dia-1"]];
+  ev.forEach((e,i)=>{const x=X(e[0]);const g=mk("g",{class:"ev",tabindex:0},svg);mk("line",{x1:x,x2:x,y1:20,y2:e[1]-13,stroke:"var(--line2)","stroke-dasharray":"2 3"},g);
+    mk("circle",{cx:x,cy:e[1],r:5},g);const t=mk("text",{class:"evt",x:x+(x>860?-8:8),y:16+(i%2)*0,"text-anchor":x>860?"end":"start"},g);t.textContent=e[2];
+    const d=new Date(Date.UTC(...[e[0][0],e[0][1]-1,e[0][2]])).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+    g.addEventListener("mousemove",m=>showTip(m,"<b>"+e[2]+"</b>"+d+" · "+e[3]));g.addEventListener("mouseleave",hideTip);g.addEventListener("focus",()=>{const r=g.getBoundingClientRect();showTip({clientX:r.left,clientY:r.bottom},"<b>"+e[2]+"</b>"+d+" · "+e[3])});g.addEventListener("blur",hideTip)});
+  // stagger labels that would collide
+  const labs=[...svg.querySelectorAll(".evt")];labs.sort((a,b)=>a.getBBox().x-b.getBBox().x);let lastEnd=-1e9,row=0;labs.forEach(l=>{const bb=l.getBBox();if(bb.x<lastEnd+8){row=1-row}else row=0;l.setAttribute("y",row?30:16);lastEnd=bb.x+bb.width});
+})();
+
+/* activity bars */
+(function(){const el=document.getElementById("act");const v=[38,41,36,52,47,44,29,22,40,49,51,46,43,31,27,45,53,48,50,44,39,28,24,47,58,61,55,49,42,36];const mx=Math.max(...v);
+  v.forEach((n,i)=>{const b=document.createElement("i");b.style.height=(n/mx*100)+"%";b.title=n+" observations";el.appendChild(b)})})();
+
+/* sparkline */
+(function(){const v=[241,243,247,246,251,255,254,259,262,266,265,270,274,279,281,285,284,289,293,296,299,303,306,309,313,317];const W=300,H=70,p=6;const mn=Math.min(...v)-4,mx=Math.max(...v)+4;
+  const pts=v.map((n,i)=>[p+(W-2*p)*i/(v.length-1),H-p-(H-2*p)*(n-mn)/(mx-mn)]);const d="M"+pts.map(q=>q.map(z=>z.toFixed(1)).join(" ")).join("L");
+  document.getElementById("spk").setAttribute("d",d);document.getElementById("spk-area").setAttribute("d",d+"L"+(W-p)+" "+(H-p)+"L"+p+" "+(H-p)+"Z");
+  const l=pts[pts.length-1];const c=document.getElementById("spk-dot");c.setAttribute("cx",l[0]);c.setAttribute("cy",l[1])})();
+
+/* NR band chart: centre of each band's downlink range, log frequency axis */
+(function(){const svg=document.getElementById("bands");const bands=[["n28",758,803,"FDD"],["n5",869,894,"FDD"],["n8",925,960,"FDD"],["n66",2110,2200,"FDD"],["n3",1805,1880,"FDD"],["n1",2110,2170,"FDD"],
+  ["n40",2300,2400,"TDD"],["n41",2496,2690,"TDD"],["n7",2620,2690,"FDD"],["n78",3300,3800,"TDD"],["n77",3300,4200,"TDD"]];const ours=["n78"];
+  const f0=Math.log(600),f1=Math.log(4500),x0=40,x1=980,X=f=>x0+(x1-x0)*(Math.log(f)-f0)/(f1-f0);
+  mk("line",{class:"ax",x1:x0,x2:x1,y1:122,y2:122},svg);[700,900,1200,1800,2600,3500].forEach(f=>{const x=X(f);mk("line",{class:"ax",x1:x,x2:x,y1:122,y2:128},svg);mk("text",{class:"tk",x:x,y:143,"text-anchor":"middle"},svg).textContent=f>=1000?(f/1000)+" GHz":f+" MHz"});
+  mk("text",{class:"grp",x:x0,y:18},svg).textContent="LOW BAND";mk("text",{class:"grp",x:X(1700),y:18},svg).textContent="MID BAND";mk("text",{class:"grp",x:X(3300),y:18},svg).textContent="C-BAND";
+  const lanes=[];bands.sort((a,b)=>a[1]-b[1]).forEach(b=>{const a=X(b[1]),z=X(b[2]);let lane=0;while(lanes[lane]!==undefined&&lanes[lane]>a-6)lane++;lanes[lane]=Math.max(z,a+34);
+    const y=94-lane*28;const g=mk("g",{class:"b"+(ours.includes(b[0])?" ours":""),tabindex:0},svg);mk("rect",{x:a,y:y,width:Math.max(30,z-a),height:22,rx:5},g);
+    mk("text",{x:a+Math.max(30,z-a)/2,y:y+15,"text-anchor":"middle"},g).textContent=b[0];
+    const h="<b>"+b[0]+(ours.includes(b[0])?" · our 5G band":"")+"</b>"+b[3]+" · downlink "+b[1]+"–"+b[2]+" MHz";g.addEventListener("mousemove",m=>showTip(m,h));g.addEventListener("mouseleave",hideTip)})})();
+})();
+</script>

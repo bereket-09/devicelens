@@ -1,0 +1,164 @@
+syntax = "proto3";
+
+package devicelens.v1;
+
+import "devicelens/v1/common.proto";
+
+option java_package = "com.devicelens.proto.v1";
+option java_multiple_files = true;
+
+enum EventType {
+  EVENT_UNSPECIFIED = 0;
+  NEW_SUBSCRIBER = 1;
+  DEVICE_CHANGE = 2;
+  SOFTWARE_UPDATE = 3;
+  NEW_SIM_IN_DEVICE = 4;
+  MSISDN_CHANGE = 5;
+  SIM_SWAP = 6;
+  NUMBER_RECYCLED = 7;
+  SIM_HOPPING = 8;
+  IMEI_SHARED = 9;
+  SIM_BOX_SUSPECT = 10;
+  IOT_SIM_IN_HANDSET = 11;
+  INVALID_IMEI = 12;
+  UNKNOWN_TAC = 13;
+  BLOCKED_DEVICE = 14;
+  CUSTOM_RULE = 50;   // custom (CEL) rules; rule_id names it
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  INFO = 1;
+  LOW = 2;
+  MEDIUM = 3;
+  HIGH = 4;
+  CRITICAL = 5;
+}
+
+message PreviousTriplet {
+  string imsi = 1;
+  string msisdn = 2;
+  string imei14 = 3;
+  string tac = 4;
+  int64 since_ms = 5;
+}
+
+// Detection output on dmc.events. The id is deterministic (rule, subject, event time) so a replay
+// produces the same id; back-filled events keep the id and bump version.
+message DeviceEvent {
+  string id = 1;
+  int32 version = 2;
+  string tenant = 3;
+  int64 event_time_ms = 4;
+  int64 detected_at_ms = 5;
+  EventType type = 6;
+  string subkind = 7;            // e.g. UPGRADE, SAME_MODEL, TYPE_CHANGE
+  Severity severity = 8;
+  string imsi = 9;
+  string msisdn = 10;
+  bool msisdn_pending = 11;
+  string imei14 = 12;
+  string tac = 13;
+  PreviousTriplet previous = 14;
+  double confidence = 15;        // 1.0 for authoritative; lower for signalling-derived SIM swap
+  int64 time_window_start_ms = 16;  // detection-time uncertainty (signalling-derived swaps)
+  bool roaming = 17;
+  string rule_id = 18;
+  int32 rule_version = 19;
+  repeated string observation_ids = 20;
+  SourceAttribution attribution = 21;
+  map<string, string> details = 22;
+  bool shadow = 23;              // produced by a rule in shadow mode
+}
+
+// One entry of a subscriber's learned device baseline (dual-SIM aware).
+message BaselineDevice {
+  string imei14 = 1;
+  int64 first_seen_ms = 2;
+  int64 last_seen_ms = 3;
+  int64 sightings = 4;
+}
+
+// Current state per IMSI on dmc.state (compacted; key tenant|IMSI).
+message SubscriberState {
+  string tenant = 1;
+  string imsi = 2;
+  string msisdn = 3;
+  BindingState binding_state = 4;
+  string imei14 = 5;
+  string imeisv_sv = 6;
+  string tac = 7;
+  int64 first_seen_ms = 8;
+  int64 last_seen_ms = 9;
+  int64 device_since_ms = 10;
+  int64 msisdn_since_ms = 11;
+  uint32 rat_mask = 12;          // bit per Rat value seen
+  Rat last_rat = 13;
+  Location last_location = 14;
+  repeated BaselineDevice baseline = 15;
+  int32 device_changes_12m = 16;
+  bool roaming = 17;
+  bool iot = 18;
+  SourceAttribution last_source = 19;
+  int64 keepalive_ms = 20;       // last daily keep-alive forwarded to the IMEI / MSISDN views
+  int64 emitted_ms = 21;         // last time this state was published (write-on-change + heartbeat)
+  string imeisv_raw = 22;
+  int64 binding_confirmed_ms = 23; // last authoritative MSISDN evidence forwarded to dmc.identity (daily refresh)
+  repeated string custom_fired = 24;  // "ruleId|version|day" of custom rules already fired today (once per day)
+  uint32 rat_mask_day = 25;      // bit per Rat seen on rat_day only (rat_mask is lifetime)
+  int64 rat_day = 26;            // UTC epoch day that rat_mask_day belongs to
+  repeated int64 device_change_at_ms = 27;  // device changes in the last 365 days (newest last, at most 32)
+}
+
+// Every accepted change of the triplet or its context, for history (dmc.changes → ClickHouse).
+message TripletChange {
+  enum Field {
+    FIELD_UNSPECIFIED = 0;
+    IMEI = 1;
+    MSISDN = 2;
+    IMSI = 3;
+    IMEISV = 4;
+    RAT = 5;
+    LOCATION = 6;
+    ROAMING = 7;
+  }
+  string id = 1;
+  string tenant = 2;
+  int64 at_ms = 3;
+  string imsi = 4;
+  Field field = 5;
+  string old_value = 6;
+  string new_value = 7;
+  SourceAttribution attribution = 8;
+}
+
+enum BindingState {
+  BINDING_UNSPECIFIED = 0;
+  CONFIRMED_BINDING = 1;
+  STALE = 2;
+  CONFLICT = 3;
+  PENDING = 4;
+  NO_MSISDN = 5;
+  UNKNOWN_BINDING = 6;
+}
+
+message BindingSource {
+  string kind = 1;     // ISD | S6A_ULA | GY | SRI_SM | MO_SMS | CAP | USSD | PROVISIONING | CDR | LOOKUP_SLH | LOOKUP_SH
+  int64 count = 2;
+  int64 last_ms = 3;
+}
+
+// Time-bound IMSI <-> MSISDN binding on dmc.identity (compacted; key tenant|IMSI|valid_from).
+message Binding {
+  string tenant = 1;
+  string imsi = 2;
+  string msisdn = 3;
+  string iccid = 4;
+  int64 valid_from_ms = 5;
+  int64 valid_to_ms = 6;        // 0 while current
+  int64 first_seen_ms = 7;
+  int64 last_confirmed_ms = 8;
+  repeated BindingSource sources = 9;
+  BindingState state = 10;
+  double confidence = 11;
+}
